@@ -1,0 +1,18 @@
+# 构建产物
+[Bb]in/
+[Oo]bj/
+dist/
+.buildcheck/
+
+# 本地自检 / 抓屏产物
+selftest-out/
+
+# 设计过程稿（体积大，不入库；需要留档再单独放）
+design/
+
+# IDE / 系统
+.vs/
+*.user
+*.suo
+Thumbs.db
+.DS_Store

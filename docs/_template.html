@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>便当面板 BentoPanel · 使用说明书</title>
+<style>
+  :root{
+    --ink:#0d1420; --ink2:#131c2b; --ink3:#182335;
+    --text:#10131c; --muted:#4e5464; --dim:#7c8394;
+    --line:#e6e8ef; --bg:#f5f6f9; --card:#ffffff;
+    --blue:#0a84ff; --violet:#7b61ff; --warm:#ff9f0a; --green:#34c759;
+    --up:#ce3a2a; --down:#1b7f45;
+  }
+  *{box-sizing:border-box; margin:0; padding:0}
+  html{scroll-behavior:smooth}
+  body{font-family:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg); color:var(--text); line-height:1.75; font-size:16px;}
+
+  /* ── 顶部导航 ── */
+  nav{position:fixed; top:0; left:0; right:0; height:56px; z-index:100;
+    background:rgba(13,20,32,.92); backdrop-filter:blur(12px);
+    display:flex; align-items:center; gap:22px; padding:0 28px;
+    box-shadow:0 1px 0 rgba(255,255,255,.06);}
+  nav .logo{font-weight:700; color:#fff; font-size:16px; letter-spacing:.5px;
+    display:flex; align-items:center; gap:9px;}
+  nav .logo .dot{width:10px; height:10px; border-radius:3px; background:linear-gradient(135deg,var(--blue),var(--violet));}
+  nav .links{display:flex; gap:4px; overflow-x:auto; scrollbar-width:none;}
+  nav .links a{color:#9aa3b6; text-decoration:none; font-size:13.5px; padding:6px 11px;
+    border-radius:8px; white-space:nowrap; transition:.15s;}
+  nav .links a:hover{color:#fff; background:rgba(255,255,255,.08);}
+
+  /* ── Hero ── */
+  header{background:linear-gradient(160deg,#0d1420 0%,#131c2b 55%,#0d1420 100%);
+    color:#e8edf5; padding:120px 28px 72px; text-align:center;}
+  header h1{font-size:44px; font-weight:800; letter-spacing:1px;}
+  header h1 .accent{color:#d4a24c;}
+  header .sub{margin-top:14px; font-size:18px; color:#93a3bc;}
+  header .tags{margin-top:26px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+  header .tag{font-size:13px; padding:6px 14px; border-radius:20px;
+    background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.12); color:#aeb4c0;}
+  header .hero-shot{margin-top:46px; max-width:760px; width:92%; border-radius:16px;
+    box-shadow:0 30px 80px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.08);}
+
+  /* ── 主体 ── */
+  main{max-width:920px; margin:0 auto; padding:56px 24px 90px;}
+  section{margin-bottom:72px;}
+  h2{font-size:28px; font-weight:800; display:flex; align-items:center; gap:12px;
+    margin-bottom:8px;}
+  h2 .no{display:inline-flex; align-items:center; justify-content:center; width:34px; height:34px;
+    border-radius:10px; background:linear-gradient(135deg,var(--blue),var(--violet));
+    color:#fff; font-size:16px; font-weight:700; flex:none;}
+  .lead{color:var(--muted); font-size:16px; margin-bottom:28px;}
+  h3{font-size:20px; font-weight:700; margin:34px 0 10px;}
+
+  /* 截图卡片 */
+  figure{background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:18px; margin:22px 0; box-shadow:0 4px 20px rgba(16,19,28,.05);}
+  figure img{width:100%; border-radius:9px; display:block;
+    background:#eef0f4;}
+  figure.dark img{background:#0d1420;}
+  figcaption{font-size:13.5px; color:var(--dim); margin-top:12px; text-align:center;}
+  .shots-row{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  .shots-row figure{margin:0;}
+  @media (max-width:720px){ .shots-row{grid-template-columns:1fr;} }
+
+  /* 浮层窄图：居中、限宽 */
+  figure.narrow img{max-width:380px; margin:0 auto;}
+  figure.tall img{max-width:340px; margin:0 auto;}
+
+  /* 特性列表 */
+  .features{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-top:8px;}
+  @media (max-width:720px){ .features{grid-template-columns:1fr;} }
+  .feature{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px;}
+  .feature .ic{font-size:24px;}
+  .feature h4{font-size:16px; margin:8px 0 4px;}
+  .feature p{font-size:14px; color:var(--muted);}
+
+  /* 卡片分类表 */
+  table{width:100%; border-collapse:collapse; background:var(--card);
+    border:1px solid var(--line); border-radius:12px; overflow:hidden;
+    font-size:14.5px; margin-top:10px;}
+  th,td{text-align:left; padding:11px 15px; border-bottom:1px solid var(--line); vertical-align:top;}
+  thead th{background:#f0f2f6; font-weight:600; color:var(--muted); font-size:13px;}
+  tbody tr:last-child td{border-bottom:none;}
+  td .dim{color:var(--dim); font-size:13px;}
+  .cat{display:inline-block; font-size:12px; font-weight:600; padding:2px 9px; border-radius:6px;}
+  .cat.hw{background:#e8f1ff; color:#0a64d8;}
+  .cat.ctl{background:#fff3e0; color:#c27400;}
+  .cat.net{background:#e9fbf0; color:#16824a;}
+  .cat.ct{background:#f0edff; color:#5b46d8;}
+
+  /* 主题色板 */
+  .themes{display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:14px;}
+  .theme-card{border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--card);}
+  .theme-card .swatches{display:flex; height:46px;}
+  .theme-card .swatches span{flex:1;}
+  .theme-card .meta{padding:10px 12px;}
+  .theme-card .meta .name{font-weight:700; font-size:14px;}
+  .theme-card .meta .tag{font-size:12px; color:var(--dim);}
+
+  .kbd{display:inline-block; font-family:ui-monospace,"SF Mono",Consolas,monospace;
+    font-size:12.5px; background:#f0f2f6; border:1px solid #dfe2ea; border-bottom-width:2px;
+    border-radius:6px; padding:1px 7px; color:var(--text); white-space:nowrap;}
+
+  .note{background:#fff8e8; border-left:4px solid var(--warm); border-radius:0 10px 10px 0;
+    padding:14px 18px; font-size:14px; color:#7a5a16; margin:18px 0;}
+  .tip{background:#eaf4ff; border-left:4px solid var(--blue); border-radius:0 10px 10px 0;
+    padding:14px 18px; font-size:14px; color:#1c548f; margin:18px 0;}
+
+  footer{margin-top:70px; padding:34px 24px; text-align:center; color:var(--dim);
+    font-size:13px; border-top:1px solid var(--line);}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo"><span class="dot"></span>便当面板 · 说明书</div>
+  <div class="links">
+    <a href="#overview">概览</a>
+    <a href="#cards">卡片大全</a>
+    <a href="#flyouts">浮层交互</a>
+    <a href="#weather">天气</a>
+    <a href="#manage">卡片管理</a>
+    <a href="#edit">编辑与紧凑</a>
+    <a href="#themes">主题</a>
+    <a href="#shortcuts">快捷键</a>
+    <a href="#privacy">数据与隐私</a>
+    <a href="#faq">FAQ</a>
+  </div>
+</nav>
+
+<header>
+  <h1>便当面板 <span class="accent">BentoPanel</span></h1>
+  <div class="sub">一块钉在桌面上的系统信息看板 · 硬件 / 控制 / 行情 / 天气，一眼看全</div>
+  <div class="tags">
+    <span class="tag">Windows 10/11 桌面挂件</span>
+    <span class="tag">22 种信息卡片</span>
+    <span class="tag">11 套主题</span>
+    <span class="tag">本地优先 · 免费数据源</span>
+  </div>
+  <img class="hero-shot" src="__IMG_hero__" alt="便当面板主界面">
+</header>
+
+<main>
+
+  <!-- 1. 概览 -->
+  <section id="overview">
+    <h2><span class="no">1</span>这是什么软件</h2>
+    <p class="lead">便当面板是一款 Windows 桌面看板，把系统运行状态和常用信息做成一张张「便当格子」卡片，钉在桌面随时看。下面是它的主界面（浅色主题，22 张卡全部打开）：</p>
+    <figure><img src="__IMG_main__" alt="主界面浅色主题"><figcaption>主界面 · 浅色「轻白」主题 · 卡片全开</figcaption></figure>
+
+    <div class="features">
+      <div class="feature">
+        <div class="ic">🖥️</div><h4>系统状态一屏看全</h4>
+        <p>CPU、内存、硬盘、显卡、网络、开机时长……硬件数据实时刷新，不用再翻任务管理器。</p>
+      </div>
+      <div class="feature">
+        <div class="ic">🎛️</div><h4>直接动手控制</h4>
+        <p>点卡片就能调亮度、音量、麦克风，甚至用 DDC/CI 协议从软件层面直接调显示器硬件亮度。</p>
+      </div>
+      <div class="feature">
+        <div class="ic">📈</div><h4>行情 + 汇率 + 天气</h4>
+        <p>加密币行情、10 种外币汇率、16 天天气预报，三个免费接口自动拉取，断网也能保留旧数据。</p>
+      </div>
+      <div class="feature">
+        <div class="ic">🎨</div><h4>11 套主题随便换</h4>
+        <p>7 套浅色 + 4 套深色（含毛玻璃），Ctrl+数字键一键切换，涨红跌绿符合 A 股习惯。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. 卡片大全 -->
+  <section id="cards">
+    <h2><span class="no">2</span>22 种卡片一览</h2>
+    <p class="lead">看板由一张张卡片拼成。卡片分四类：硬件监测、系统控制、联网数据、内容工具。下表列出全部卡片（其中「电量」只在笔记本上出现）。</p>
+
+    <h3>🖥️ 硬件监测（11 张）</h3>
+    <table>
+      <thead><tr><th style="width:110px">卡片</th><th style="width:66px">尺寸</th><th>显示内容</th></tr></thead>
+      <tbody>
+        <tr><td><span class="cat hw">硬件</span></td><td></td><td></td></tr>
+        <tr><td>CPU</td><td>1×1</td><td>占用率环形图 + 逻辑线程数</td></tr>
+        <tr><td>内存</td><td>1×1</td><td>占用率环形图 + 已用 / 总量</td></tr>
+        <tr><td>存储</td><td>1×1</td><td>磁盘占用环形图 + 可用空间</td></tr>
+        <tr><td>CPU 详情</td><td>2×1</td><td>型号、基准主频、核数，每核占用的迷你柱状图</td></tr>
+        <tr><td>内存详情</td><td>2×1</td><td>已用 / 可用 / 提交 / 分页四项明细</td></tr>
+        <tr><td>硬盘详情</td><td>2×2</td><td>每个分区的容量与占用进度条 + 合计</td></tr>
+        <tr><td>显卡</td><td>1×1</td><td>GPU 型号 + 显存大小</td></tr>
+        <tr><td>网络</td><td>1×1</td><td>实时上传 / 下载速率</td></tr>
+        <tr><td>版本</td><td>1×1</td><td>Windows 版本号</td></tr>
+        <tr><td>版本详情</td><td>2×1</td><td>系统完整信息 + 安装日期 + 运行时长</td></tr>
+        <tr><td>开机时长</td><td>1×1</td><td>本次连续开机运行时长</td></tr>
+      </tbody>
+    </table>
+
+    <h3>🎛️ 系统控制（3 张）</h3>
+    <table>
+      <thead><tr><th style="width:110px">卡片</th><th style="width:66px">尺寸</th><th>功能</th></tr></thead>
+      <tbody>
+        <tr><td>亮度</td><td>1×1</td><td>点开调显示器亮度（DDC/CI 硬件级）</td></tr>
+        <tr><td>音量</td><td>1×1</td><td>点开调系统音量 + 静音开关</td></tr>
+        <tr><td>麦克风</td><td>1×1</td><td>点开调录音音量 + 静音，带实时电平条</td></tr>
+      </tbody>
+    </table>
+
+    <h3>📡 联网数据（3 张）</h3>
+    <table>
+      <thead><tr><th style="width:110px">卡片</th><th style="width:66px">尺寸</th><th>数据源</th></tr></thead>
+      <tbody>
+        <tr><td>行情</td><td>2×1</td><td>BTC / ETH / BNB / SOL 实时价 + 涨跌幅（Binance）</td></tr>
+        <tr><td>汇率</td><td>2×1</td><td>10 种外币兑人民币（ExchangeRate-API）</td></tr>
+        <tr><td>天气</td><td>2×1</td><td>当前天气 + 16 天预报（Open-Meteo）</td></tr>
+      </tbody>
+    </table>
+
+    <h3>🧩 内容与工具（4 张）</h3>
+    <table>
+      <thead><tr><th style="width:110px">卡片</th><th style="width:66px">尺寸</th><th>功能</th></tr></thead>
+      <tbody>
+        <tr><td>时钟</td><td>2×1</td><td>当前时间、日期、星期、周数</td></tr>
+        <tr><td>音乐</td><td>3×1</td><td>系统媒体会话：标题 / 封面 / 播放控制</td></tr>
+        <tr><td>待办</td><td>3×1</td><td>本地任务清单，可勾选完成</td></tr>
+        <tr><td>电量</td><td>1×1</td><td>电池百分比（仅笔记本）</td></tr>
+      </tbody>
+    </table>
+
+    <div class="tip">💡 桌面机看不到「电量」「Wi-Fi」「蓝牙」是正常的——这三张卡会按机器硬件自动出现或隐藏，没有对应硬件就不占位置。</div>
+  </section>
+
+  <!-- 3. 浮层交互 -->
+  <section id="flyouts">
+    <h2><span class="no">3</span>浮层交互</h2>
+    <p class="lead">带控制功能的卡片，点一下会在面板内弹出一个「浮层」，点卡片外或按 Esc 收起。四块浮层统一规格：细滑条 + 大图标。</p>
+
+    <h3>亮度 / 音量</h3>
+    <div class="shots-row">
+      <figure class="narrow"><img src="__IMG_fly_brightness__" alt="亮度浮层"><figcaption>亮度浮层 · 拖滑条调显示器亮度</figcaption></figure>
+      <figure class="narrow"><img src="__IMG_fly_volume__" alt="音量浮层"><figcaption>音量浮层 · 音量 + 静音开关</figcaption></figure>
+    </div>
+
+    <h3>麦克风 / 透明度</h3>
+    <div class="shots-row">
+      <figure class="narrow"><img src="__IMG_fly_mic__" alt="麦克风浮层"><figcaption>麦克风浮层 · 录音音量 + 静音 + 实时电平条</figcaption></figure>
+      <figure class="narrow"><img src="__IMG_fly_opacity__" alt="透明度浮层"><figcaption>透明度浮层 · 拖滑条调毛玻璃通透度</figcaption></figure>
+    </div>
+
+    <div class="tip">💡 麦克风浮层里的电平条会随说话实时跳动，和 Windows「测试麦克风」一样；音量条点一下是静音开关、拖动才是调音量。</div>
+  </section>
+
+  <!-- 4. 天气 -->
+  <section id="weather">
+    <h2><span class="no">4</span>天气（三层交互）</h2>
+    <p class="lead">天气是重点功能，有三层：卡片 → 16 天列表 → 沉浸式详情。</p>
+
+    <figure class="narrow"><img src="__IMG_fly_weather__" alt="16天天气预报浮层"><figcaption>第一层：点天气卡弹出「未来 16 天」列表，含温度区间条</figcaption></figure>
+
+    <figure class="tall"><img src="__IMG_weather_detail__" alt="天气详情窗口"><figcaption>第二层：点某一天，弹出沉浸式详情窗口（雨天有雨丝动画）</figcaption></figure>
+
+    <div class="features">
+      <div class="feature"><div class="ic">🌧️</div><h4>天气联动动画</h4><p>雨天播雨丝斜落、雪天播雪花飘落、晴 / 多云 / 雾是静态深底，按天气代码自动切换。</p></div>
+      <div class="feature"><div class="ic">📊</div><h4>温度区间条</h4><p>16 天的「最低 → 最高」映射到一条橙色胶囊上，一眼看出哪天最热最冷。</p></div>
+      <div class="feature"><div class="ic">📅</div><h4>16 天全量</h4><p>Open-Meteo 免费上限 16 天，一次请求拿全，10 分钟刷新一次。</p></div>
+      <div class="feature"><div class="ic">🔒</div><h4>关窗即停</h4><p>动画只在窗口打开时跑，关闭立刻停止，不占后台 CPU。</p></div>
+    </div>
+  </section>
+
+  <!-- 5. 卡片管理 -->
+  <section id="manage">
+    <h2><span class="no">5</span>卡片管理</h2>
+    <p class="lead">想增删卡片、调整显示，用卡片管理窗口。按 <span class="kbd">Ctrl</span>+<span class="kbd">,</span> 或右键菜单打开：</p>
+    <figure class="narrow"><img src="__IMG_card_manager__" alt="卡片管理窗口"><figcaption>卡片管理窗口 · 每张卡一个开关，可一键全部显示 / 隐藏</figcaption></figure>
+    <p>关掉一张卡，后面的卡片会自动「补位」，看板始终保持紧凑、不留下空洞。</p>
+  </section>
+
+  <!-- 6. 编辑与紧凑 -->
+  <section id="edit">
+    <h2><span class="no">6</span>编辑模式与紧凑模式</h2>
+
+    <h3>编辑模式（Ctrl+E）</h3>
+    <p>进入编辑模式后，每张卡出现虚线框，可以拖动卡片到任意位置、重新排列版面：</p>
+    <figure><img src="__IMG_edit_mode__" alt="编辑模式"><figcaption>编辑模式 · 虚线框标识可拖拽的卡片</figcaption></figure>
+
+    <h3>紧凑模式（Ctrl+M）</h3>
+    <p>紧凑模式把卡片压得更薄，适合想在屏幕上留出更多空间的场景：</p>
+    <figure><img src="__IMG_compact__" alt="紧凑模式"><figcaption>紧凑模式 · 整块看板变矮</figcaption></figure>
+  </section>
+
+  <!-- 7. 主题 -->
+  <section id="themes">
+    <h2><span class="no">7</span>11 套主题</h2>
+    <p class="lead">主题只换三样东西——板底、卡片、强调色，对比度永远稳定。浅色 7 套、深色 4 套（含毛玻璃）。</p>
+
+    <div class="themes">
+      <div class="theme-card"><div class="swatches"><span style="background:#EAEDF3"></span><span style="background:#FFFFFF"></span><span style="background:#0A84FF"></span></div><div class="meta"><div class="name">雾白</div><div class="tag">浅色 · 默认</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#F2F3F7"></span><span style="background:#FFFFFF"></span><span style="background:#34C759"></span></div><div class="meta"><div class="name">轻白</div><div class="tag">浅色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#DCEAF2"></span><span style="background:#FFFFFF"></span><span style="background:#1B7FA8"></span></div><div class="meta"><div class="name">霜蓝</div><div class="tag">浅色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#EEF6F2"></span><span style="background:#FFFFFF"></span><span style="background:#1F7A5C"></span></div><div class="meta"><div class="name">薄荷</div><div class="tag">浅色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#F8F3EB"></span><span style="background:#FFFDF8"></span><span style="background:#B07A3C"></span></div><div class="meta"><div class="name">沙丘</div><div class="tag">浅色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#FDF1EE"></span><span style="background:#FFFFFF"></span><span style="background:#E0653F"></span></div><div class="meta"><div class="name">蜜桃</div><div class="tag">浅色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#E9EAEE"></span><span style="background:#FFFFFF"></span><span style="background:#D93A2B"></span></div><div class="meta"><div class="name">单色</div><div class="tag">浅色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#141416"></span><span style="background:#1C1C1F"></span><span style="background:#EDEDED"></span></div><div class="meta"><div class="name">石墨</div><div class="tag">深色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#0D1420"></span><span style="background:#131C2B"></span><span style="background:#D4A24C"></span></div><div class="meta"><div class="name">墨蓝</div><div class="tag">深色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#0A0C12"></span><span style="background:#131620"></span><span style="background:#30D158"></span></div><div class="meta"><div class="name">极夜</div><div class="tag">深色</div></div></div>
+      <div class="theme-card"><div class="swatches"><span style="background:#0A0C12"></span><span style="background:#1A1C22"></span><span style="background:#4DA3FF"></span></div><div class="meta"><div class="name">毛玻璃</div><div class="tag">深色 · 半透明</div></div></div>
+    </div>
+
+    <h3>三套代表主题实拍</h3>
+    <div class="shots-row">
+      <figure><img src="__IMG_theme_fog__" alt="雾白主题"><figcaption>雾白（默认浅色）</figcaption></figure>
+      <figure class="dark"><img src="__IMG_theme_graphite__" alt="石墨主题"><figcaption>石墨（深色）</figcaption></figure>
+    </div>
+    <figure class="dark"><img src="__IMG_theme_glass__" alt="毛玻璃主题"><figcaption>毛玻璃 · 半透明板底，桌面壁纸色温透进来</figcaption></figure>
+  </section>
+
+  <!-- 8. 快捷键 -->
+  <section id="shortcuts">
+    <h2><span class="no">8</span>快捷键与右键菜单</h2>
+    <table>
+      <thead><tr><th style="width:190px">快捷键</th><th>功能</th></tr></thead>
+      <tbody>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">Alt</span>+<span class="kbd">B</span></td><td>全局热键：任意界面显示 / 隐藏看板</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">E</span></td><td>切换编辑模式</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">M</span></td><td>切换紧凑模式</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">,</span></td><td>打开卡片管理</td></tr>
+        <tr><td><span class="kbd">Ctrl</span>+<span class="kbd">1</span>~<span class="kbd">9</span>、<span class="kbd">Ctrl</span>+<span class="kbd">0</span></td><td>切换到对应主题</td></tr>
+        <tr><td><span class="kbd">F5</span></td><td>立即刷新所有卡片数据</td></tr>
+        <tr><td><span class="kbd">Esc</span></td><td>关闭浮层 / 菜单 / 退出编辑模式</td></tr>
+      </tbody>
+    </table>
+
+    <h3>右键菜单</h3>
+    <p>在看板空白处右键，弹出菜单，8 个主项分三组：视图（编辑版面、紧凑模式）、内容（卡片管理、主题、毛玻璃透明度）、系统（开机自启、始终置顶、退出）。</p>
+    <ul style="padding-left:22px; color:var(--muted); font-size:15px;">
+      <li><b>编辑版面 / 紧凑模式</b>：可勾选状态，跟 Ctrl+E / Ctrl+M 同步。</li>
+      <li><b>卡片管理</b>：打开卡片开关窗口。</li>
+      <li><b>主题</b>：二级菜单列出 11 套主题，带色块预览。</li>
+      <li><b>毛玻璃透明度</b>：打开透明度调节窗口。</li>
+      <li><b>开机自启 / 始终置顶</b>：可勾选开关。</li>
+      <li><b>退出</b>：红色项，完全退出软件。</li>
+    </ul>
+  </section>
+
+  <!-- 9. 数据与隐私 -->
+  <section id="privacy">
+    <h2><span class="no">9</span>数据来源与隐私</h2>
+    <h3>三个免费数据接口（无需注册、无需 Key）</h3>
+    <table>
+      <thead><tr><th style="width:150px">数据</th><th style="width:200px">接口</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>天气</td><td>Open-Meteo</td><td>当前 + 16 天预报 + 逐小时降水，免费免 Key</td></tr>
+        <tr><td>行情</td><td>Binance 公开接口</td><td><span class="kbd">ticker/24hr</span> 公开行情，只看价不需要 Key</td></tr>
+        <tr><td>汇率</td><td>ExchangeRate-API</td><td>以 USD 为基准换算 10 种货币</td></tr>
+      </tbody>
+    </table>
+    <div class="note">⚠️ 三个接口都做了断网兜底：请求失败会保留上一次数据，不会清空卡片；离屏自检用内置快照，完全不走网络。</div>
+
+    <h3>本地数据都在哪</h3>
+    <p style="color:var(--muted);">看板布局、主题、开关状态、待办事项等全部存在本机，不传任何服务器。没有账号、没有遥测、没有广告。</p>
+  </section>
+
+  <!-- 10. FAQ -->
+  <section id="faq">
+    <h2><span class="no">10</span>常见问题</h2>
+    <table>
+      <thead><tr><th style="width:300px">问题</th><th>解答</th></tr></thead>
+      <tbody>
+        <tr><td>为什么看不到电池 / Wi-Fi / 蓝牙卡？</td><td>这三张卡按机器硬件自动出现，桌面机没有电池、Wi-Fi 自然不显示。</td></tr>
+        <tr><td>天气一直显示「等待数据」？</td><td>检查网络；若持续失败，可运行 <span class="kbd">BentoPanel.exe --weathercheck</span>，日志会写到 <span class="kbd">%TEMP%\bentopanel-weather.log</span>。</td></tr>
+        <tr><td>亮度调不动？</td><td>亮度走 DDC/CI 硬件协议，外接显示器需支持 DDC/CI 且在显示器菜单里开启该功能。</td></tr>
+        <tr><td>怎么看板被别的窗口挡住了？</td><td>右键菜单勾选「始终置顶」，或用全局热键 Ctrl+Alt+B 呼出。</td></tr>
+        <tr><td>怎么开机自动启动？</td><td>右键菜单勾选「开机自启」即可。</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+</main>
+
+<footer>便当面板 BentoPanel · 使用说明书 · 由 WorkBuddy 生成</footer>
+
+</body>
+</html>

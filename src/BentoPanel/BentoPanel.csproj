@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <!-- 蓝牙 / 媒体会话要 WinRT，TFM 一开始就定死，中途改会影响单文件发布 -->
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <LangVersion>latest</LangVersion>
+    <AssemblyName>BentoPanel</AssemblyName>
+    <RootNamespace>BentoPanel</RootNamespace>
+    <!-- 中文名：任务管理器 / 属性 / 桌面图标悬停 / 右键"关于"里显示的名字 -->
+    <AssemblyTitle>便当面板</AssemblyTitle>
+    <Product>便当面板</Product>
+    <Description>桌面硬件看板：CPU、内存、硬盘、显卡、网络、天气、行情，一块面板全览</Description>
+    <ApplicationIcon>assets\BentoPanel.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>false</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <Version>0.1.0</Version>
+    <SatelliteResourceLanguages>zh-Hans</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+</Project>

@@ -1,0 +1,53 @@
+<Window x:Class="BentoPanel.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="便当面板"
+        Width="760"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        TextOptions.TextFormattingMode="Ideal"
+        TextOptions.TextRenderingMode="Auto"
+        FontFamily="Segoe UI, Microsoft YaHei UI, Microsoft YaHei, Segoe UI Emoji">
+
+    <Border x:Name="Root" CornerRadius="22" ClipToBounds="True"
+            Background="{DynamicResource BoardBrush}">
+        <Grid>
+            <Canvas x:Name="Board" ClipToBounds="True" />
+
+            <!-- 编辑模式的虚线框层：只有进编辑模式才吃鼠标 -->
+            <Canvas x:Name="EditLayer" ClipToBounds="True" IsHitTestVisible="False" />
+
+            <!-- 面板内浮层：亮度、音量、卡片管理都画在这一层。
+                 不用独立窗口，物理上不可能跑到副屏，也没有 DPI / 整窗半透明的问题。
+                 这一层常驻可见（否则折叠状态下算出来的祖先坐标是错的），靠 IsHitTestVisible 开关。 -->
+            <Grid x:Name="OverlayLayer" IsHitTestVisible="False">
+                <Border x:Name="Scrim" Background="#2210131C" Opacity="0" />
+                <Canvas x:Name="OverlayCanvas" />
+            </Grid>
+
+            <!-- 轻提示：进出编辑模式、切换密度时冒一下 -->
+            <Border x:Name="Toast"
+                    VerticalAlignment="Bottom"
+                    HorizontalAlignment="Center"
+                    Margin="0,0,0,16"
+                    Padding="13,7"
+                    CornerRadius="13"
+                    Opacity="0"
+                    IsHitTestVisible="False">
+                <Border.Background>
+                    <SolidColorBrush Color="#E6242730" />
+                </Border.Background>
+                <TextBlock x:Name="ToastText"
+                           FontSize="11.5"
+                           Foreground="#F2F4F8" />
+            </Border>
+        </Grid>
+    </Border>
+
+</Window>
