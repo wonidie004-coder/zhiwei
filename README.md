@@ -16,7 +16,7 @@
 
 ## 下载
 
-到 [Releases](../../releases) 下 `知微-v0.1.0-win-x64.zip`，解压后双击 `知微.exe`，免安装。
+到 [Releases](../../releases) 下 `zhiwei-v0.1.0-win-x64.zip`，解压后双击 `知微.exe`，免安装。（压缩包名用拼音 `zhiwei` 是为了跨系统下载不出错，程序本身叫知微。）
 
 **不需要装 .NET 运行时**：exe 自带运行时，解压即用（所以体积有 66 MB）。
 
