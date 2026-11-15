@@ -18,6 +18,8 @@
 
 到 [Releases](../../releases) 下 `知微-v0.1.0-win-x64.zip`，解压后双击 `知微.exe`，免安装。
 
+**不需要装 .NET 运行时**：exe 自带运行时，解压即用（所以体积有 66 MB）。
+
 > 没有做代码签名，首次运行 Windows 会弹 SmartScreen，点「更多信息 → 仍要运行」。
 
 系统要求：Windows 10 1809+ / Windows 11，x64。
@@ -27,10 +29,14 @@
 需要 .NET 10 SDK。
 
 ```bash
-dotnet publish src/BentoPanel/BentoPanel.csproj -c Release -r win-x64 --self-contained false -o dist
+dotnet publish src/BentoPanel/BentoPanel.csproj -c Release -r win-x64 \
+  --self-contained true -p:PublishSingleFile=true \
+  -p:EnableCompressionInSingleFile=true -o dist
 ```
 
-产物：`dist/知微.exe`（单文件，约 25 MB）。
+产物：`dist/知微.exe`（单文件，约 66 MB，自带 .NET 运行时）。
+
+想换体积小一点的框架依赖版（目标机器需装 .NET 10 Desktop Runtime，约 25 MB），把 `--self-contained false` 传进去。
 
 跑自检（57 项，含离屏截图）：
 
