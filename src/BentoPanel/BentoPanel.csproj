@@ -8,12 +8,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
-    <AssemblyName>BentoPanel</AssemblyName>
+    <AssemblyName>知微</AssemblyName>
     <RootNamespace>BentoPanel</RootNamespace>
     <!-- 中文名：任务管理器 / 属性 / 桌面图标悬停 / 右键"关于"里显示的名字 -->
-    <AssemblyTitle>便当面板</AssemblyTitle>
-    <Product>便当面板</Product>
-    <Description>桌面硬件看板：CPU、内存、硬盘、显卡、网络、天气、行情，一块面板全览</Description>
+    <AssemblyTitle>知微</AssemblyTitle>
+    <Product>知微</Product>
+    <Description>知微 · 硬件监看与快捷控制：CPU、内存、硬盘、显卡、网络、音量、亮度、麦克风，一块面板全览</Description>
     <ApplicationIcon>assets\BentoPanel.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

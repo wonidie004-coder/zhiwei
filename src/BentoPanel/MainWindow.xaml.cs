@@ -892,7 +892,7 @@ public partial class MainWindow : Window
     {
         if (!AutoStart.Set(!AutoStart.IsEnabled))
         {
-            MessageBox.Show(this, "写注册表失败，可能被安全软件拦了。", "BentoPanel",
+            MessageBox.Show(this, "写注册表失败，可能被安全软件拦了。", "知微",
                 MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }

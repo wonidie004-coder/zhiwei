@@ -535,7 +535,7 @@ internal static class SelfTest
     private static string Report()
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"BentoPanel 自检  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
+        sb.AppendLine($"知微 自检  {DateTime.Now:yyyy-MM-dd HH:mm:ss}");
         sb.AppendLine(new string('─', 62));
 
         foreach (var (name, pass, detail) in Results)

@@ -1,7 +1,7 @@
 <Window x:Class="BentoPanel.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="便当面板"
+        Title="知微"
         Width="760"
         WindowStyle="None"
         AllowsTransparency="True"
