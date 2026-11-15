@@ -632,96 +632,6 @@ public static partial class Views
         Update();
         return new CardInstance { View = card, Update = Update };
     }
-    // ── 行情（2×1）：四条币价 + 涨跌幅，涨红跌绿 ─────────────────
-    public static CardInstance Market()
-    {
-        var rows = new List<(TextBlock Price, TextBlock Change)>();
-        var panel = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
-
-        foreach (var code in Services.MarketService.CryptoCodes)
-        {
-            var price = new TextBlock
-            {
-                FontSize = 11.5,
-                FontWeight = FontWeights.Medium,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-            };
-            Typography.SetNumeralAlignment(price, FontNumeralAlignment.Tabular);
-            price.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
-
-            var change = new TextBlock
-            {
-                FontSize = 10.5,
-                HorizontalAlignment = HorizontalAlignment.Right,
-                VerticalAlignment = VerticalAlignment.Center,
-                MinWidth = 46,
-            };
-            Typography.SetNumeralAlignment(change, FontNumeralAlignment.Tabular);
-
-            var grid = new Grid { Margin = new Thickness(0, 0, 0, 3) };
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-            grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-            var label = Kit.Label(code, 10.5);
-            label.VerticalAlignment = VerticalAlignment.Center;
-
-            Grid.SetColumn(price, 1);
-            Grid.SetColumn(change, 2);
-            price.Margin = new Thickness(0, 0, 10, 0);
-
-            grid.Children.Add(label);
-            grid.Children.Add(price);
-            grid.Children.Add(change);
-            panel.Children.Add(grid);
-
-            rows.Add((price, change));
-        }
-
-        var stack = new StackPanel();
-        stack.Children.Add(Kit.Header(IconKind.Chart, "行情", "DataWarmBrush", "TintWarmBrush"));
-        stack.Children.Add(panel);
-
-        var card = Kit.Card();
-        card.Child = stack;
-
-        void Update()
-        {
-            var snapshot = Feeds.Snapshot;
-            if (snapshot is null)
-            {
-                foreach (var (price, change) in rows)
-                {
-                    price.Text = "—";
-                    change.Text = string.Empty;
-                }
-
-                return;
-            }
-
-            for (int i = 0; i < rows.Count && i < snapshot.Crypto.Count; i++)
-            {
-                var q = snapshot.Crypto[i];
-                rows[i].Price.Text = FormatPrice(q.Price);
-                rows[i].Change.Text = $"{q.ChangePct:+0.0;-0.0;0.0}%";
-                rows[i].Change.SetResourceReference(TextBlock.ForegroundProperty,
-                    q.ChangePct >= 0 ? "UpBrush" : "DownBrush");
-            }
-        }
-
-        Update();
-        return new CardInstance { View = card, Update = Update };
-    }
-
-    private static string FormatPrice(double price) => price switch
-    {
-        >= 10000 => price.ToString("N0"),
-        >= 100 => price.ToString("N1"),
-        >= 1 => price.ToString("N2"),
-        _ => price.ToString("0.0000"),
-    };
-
     // ── 汇率（2×1）：三种常用货币兑人民币 ──────────────────────
     public static CardInstance Fx()
     {
@@ -763,7 +673,7 @@ public static partial class Views
 
         void Update()
         {
-            var snapshot = Feeds.Snapshot;
+            var snapshot = Feeds.Fx;
             foreach (var (code, value) in rows)
             {
                 var rate = snapshot?.Fx.FirstOrDefault(f => f.Code == code);

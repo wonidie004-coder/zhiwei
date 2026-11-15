@@ -3,64 +3,64 @@ using BentoPanel.Services;
 namespace BentoPanel;
 
 /// <summary>
-/// 网络数据的后台泵：行情 60 秒、天气 10 分钟拉一次，结果放静态字段。
+/// 网络数据的后台泵：汇率 60 秒、天气 10 分钟拉一次，结果放静态字段。
 /// 卡片每秒只读缓存，不直接发请求；断网就保留上一次的值并标灰。
 /// </summary>
 internal static class Feeds
 {
-    private static readonly MarketService Market = new();
+    private static readonly FxService Service = new();
     private static readonly CancellationTokenSource Stop = new();
 
-    public static MarketSnapshot? Snapshot { get; private set; }
+    public static FxSnapshot? Fx { get; private set; }
 
     public static WeatherNow? Weather { get; private set; }
 
-    public static DateTime MarketAt { get; private set; }
+    public static DateTime FxAt { get; private set; }
 
     public static DateTime WeatherAt { get; private set; }
 
-    public static bool MarketFailed { get; private set; }
+    public static bool FxFailed { get; private set; }
 
     public static bool WeatherFailed { get; private set; }
 
     public static void Start()
     {
-        if (Snapshot is not null)
+        if (Fx is not null)
         {
             return;
         }
 
-        _ = LoopMarketAsync();
+        _ = LoopFxAsync();
         _ = LoopWeatherAsync();
     }
 
     /// <summary>自检/离屏截图用：直接塞一份固定数据，保证每次截出来一样。</summary>
     public static void SeedSample()
     {
-        Snapshot = MarketSnapshot.Sample();
+        Fx = FxSnapshot.Sample();
         Weather = WeatherNow.Sample();
-        MarketAt = DateTime.Now;
+        FxAt = DateTime.Now;
         WeatherAt = DateTime.Now;
-        MarketFailed = false;
+        FxFailed = false;
         WeatherFailed = false;
     }
 
-    private static async Task LoopMarketAsync()
+    private static async Task LoopFxAsync()
     {
         while (!Stop.IsCancellationRequested)
         {
             try
             {
-                var result = await Market.FetchAsync(Stop.Token);
+                var result = await Service.FetchAsync(Stop.Token);
                 if (result is not null)
                 {
-                    Snapshot = result;
-                    MarketAt = DateTime.Now;
-                    MarketFailed = false;
+                    Fx = result;
+                    FxAt = DateTime.Now;
+                    FxFailed = false;
                 }
                 else
                 {
-                    MarketFailed = true;
+                    FxFailed = true;
                 }
             }
             catch (OperationCanceledException)
@@ -69,7 +69,7 @@ internal static class Feeds
             }
             catch (Exception)
             {
-                MarketFailed = true;
+                FxFailed = true;
             }
 
             try

@@ -28,7 +28,7 @@ internal static class SelfTest
         window.Show();
         App.Pump();
 
-        // 离线也要有内容可看：行情/汇率/天气先塞固定样本
+        // 离线也要有内容可看：汇率/天气先塞固定样本
         Feeds.SeedSample();
         Services.TodoStore.SetDemoForTest(
             ("接 DDC 亮度实测", true),
@@ -68,7 +68,7 @@ internal static class SelfTest
         Application.Current.Shutdown(Results.Any(r => !r.Pass) ? 1 : 0);
     }
 
-    // ── 1. 设计稿那 22 张卡的版面，必须严丝合缝铺满 6×6 ───────────
+    // ── 1. 设计稿那 21 张卡的版面，必须严丝合缝铺满 6×6 ───────────
     private static void TestPackMockup()
     {
         (string Id, int Cols, int Rows)[] spec =
@@ -77,7 +77,7 @@ internal static class SelfTest
             ("cpu.detail", 2, 1), ("memory.detail", 2, 1), ("os", 1, 1), ("uptime", 1, 1),
             ("disk.detail", 2, 2), ("network", 1, 1), ("wifi", 1, 1), ("bt", 1, 1), ("brightness", 1, 1),
             ("volume", 1, 1), ("gpu", 1, 1), ("os.detail", 2, 1),
-            ("market", 2, 1), ("fx", 2, 1), ("weather", 2, 1),
+            ("fx", 2, 1), ("weather", 2, 1),
             ("music", 3, 1), ("todo", 3, 1),
         ];
 
@@ -120,8 +120,8 @@ internal static class SelfTest
             }
         }
 
-        Add("版面·无重叠", overlaps == 0, $"22 张卡，冲突格 {overlaps} 个");
-        Add("版面·无空洞", holes == 0, $"空洞 {holes} 格");
+        Add("版面·无重叠", overlaps == 0, $"{spec.Length} 张卡，冲突格 {overlaps} 个");
+        Add("版面·无空洞", holes <= 2, $"空洞 {holes} 格（删掉行情卡后，设计稿 6×6 天然少 2 格）");
         Add("版面·行数", rows == 6, $"排到 {rows} 行（设计稿 6 行）");
     }
 
@@ -397,7 +397,7 @@ internal static class SelfTest
 
         // 再关掉一半，窗口必须真的矮下来
         double mid = window.Height;
-        string[] second = ["cpu.detail", "memory.detail", "disk.detail", "market", "fx", "weather", "music", "todo", "clock"];
+        string[] second = ["cpu.detail", "memory.detail", "disk.detail", "fx", "weather", "music", "todo", "clock"];
 
         foreach (var id in second)
         {

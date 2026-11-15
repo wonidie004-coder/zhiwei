@@ -118,11 +118,6 @@ public static class Registry
         },
         new()
         {
-            Id = "market", Title = "行情", Cols = 2, Icon = IconKind.Chart,
-            Create = Views.Market,
-        },
-        new()
-        {
             Id = "fx", Title = "汇率", Cols = 2, Icon = IconKind.Swap,
             Create = Views.Fx,
         },

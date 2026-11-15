@@ -34,7 +34,7 @@ internal static class CardManager
     private static readonly string[] RightColumn =
     [
         "wifi", "bt", "battery", "brightness", "volume", "mic", "gpu",
-        "os", "os.detail", "market", "weather", "todo",
+        "os", "os.detail", "weather", "todo",
     ];
 
     public static FrameworkElement Build(Func<string, bool> visible, Action<string> toggle, Action? onClose = null)
