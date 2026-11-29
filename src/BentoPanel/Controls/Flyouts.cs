@@ -392,8 +392,8 @@ internal static class Flyouts
         var weather = Feeds.Weather;
 
         string sub = weather is null
-            ? WeatherService.City
-            : $"{WeatherService.City} · 更新于 {Feeds.WeatherAt:HH:mm}";
+            ? WeatherCityStore.Current.Name
+            : $"{WeatherCityStore.Current.Name} · 更新于 {Feeds.WeatherAt:HH:mm}";
         root.Children.Add(Header("未来 16 天", sub));
 
         if (weather is null || weather.Days.Count == 0)

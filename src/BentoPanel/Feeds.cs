@@ -23,6 +23,45 @@ internal static class Feeds
 
     public static bool WeatherFailed { get; private set; }
 
+    /// <summary>
+    /// 正在为刚选中的城市拉数据。卡片据此把旧温度压暗、写"正在获取"，
+    /// 而不是先清空再等 —— 清空会闪一下空白横杠。
+    /// </summary>
+    public static bool WeatherSwitching { get; private set; }
+
+    /// <summary>换城市后立刻拉一次，别等下一个 10 分钟周期。</summary>
+    public static async Task RefreshWeatherAsync()
+    {
+        WeatherSwitching = true;
+
+        try
+        {
+            var result = await WeatherService.FetchAsync(Stop.Token);
+            if (result is not null)
+            {
+                Weather = result;
+                WeatherAt = DateTime.Now;
+                WeatherFailed = false;
+            }
+            else
+            {
+                WeatherFailed = true;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // 关窗退出，保持原样
+        }
+        catch (Exception)
+        {
+            WeatherFailed = true;
+        }
+        finally
+        {
+            WeatherSwitching = false;
+        }
+    }
+
     public static void Start()
     {
         if (Fx is not null)

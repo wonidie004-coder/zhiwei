@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Documents;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Shapes;
+using System.Windows.Threading;
 using BentoPanel.Controls;
 using BentoPanel.Services;
 
@@ -154,11 +156,26 @@ public static partial class Views
         return t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes}:{t.Seconds:00}";
     }
 
-    // ── 待办（3×1）：勾掉就打折，点一下切换 ─────────────────────
+    /// <summary>卡里最多露几行，多出来的滚轮翻（隐藏滚动条，不抢宽度）。</summary>
+    private const int MaxTodoRows = 3;
+
+    /// <summary>一行占的高度：16px 行高 + 5px 间距。三行正好 63，卡片内容区给的是 70。</summary>
+    private const double TodoRowSlot = 21;
+
+    // ── 待办（3×1）：勾掉就打折，行尾悬停出删除，双击改名 ───────
     public static CardInstance Todo()
     {
-        var list = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
-        var rows = new List<(TodoItem Item, Border Box, Icon Tick, TextBlock Text)>();
+        var rowsHost = new StackPanel();
+
+        var scroller = new ScrollViewer
+        {
+            MaxHeight = MaxTodoRows * TodoRowSlot,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Margin = new Thickness(0, 6, 0, 0),
+            Focusable = false,
+            Content = rowsHost,
+        };
 
         var empty = Kit.Sub("还没有待办，点右上角的 + 添加");
         empty.Margin = new Thickness(0, 8, 0, 0);
@@ -187,6 +204,9 @@ public static partial class Views
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
 
         var headerContent = Kit.Header(IconKind.Check, "待办", "DataGreenBrush", "TintGreenBrush");
+        headerContent.Cursor = Cursors.Hand;
+        count.Cursor = Cursors.Hand;
+
         Grid.SetColumn(count, 1);
         Grid.SetColumn(add, 2);
         header.Children.Add(headerContent);
@@ -196,101 +216,423 @@ public static partial class Views
         var root = new StackPanel();
         root.Children.Add(header);
         root.Children.Add(empty);
-        root.Children.Add(list);
+        root.Children.Add(scroller);
 
         var card = Kit.Card();
         card.Child = root;
 
-        void EnsureRows()
+        // ── 状态 ──
+        var rows = new List<(TodoItem Item, Border Box, Icon Tick, TextBlock Text)>();
+        var built = new List<TodoItem>();      // 当前行是按哪一版条目建的
+        TextBox? editor = null;                // 正在改名的那个输入框
+        Border? undoTip = null;                // "已删除「xxx」 撤销"那一行
+        TodoItem? undoneItem = null;
+        int undoAt = -1;
+        (TodoItem? Item, DateTime At) lastToggle = (null, DateTime.MinValue);
+
+        var undoTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
+        undoTimer.Tick += (_, _) => ClearUndo();
+
+        void ClearUndo()
+        {
+            undoTimer.Stop();
+
+            if (undoTip is not null)
+            {
+                rowsHost.Children.Remove(undoTip);
+                undoTip = null;
+            }
+
+            undoneItem = null;
+            undoAt = -1;
+        }
+
+        void Refresh()
         {
             var items = TodoStore.Items;
 
-            if (rows.Count == items.Count)
+            for (int i = 0; i < rows.Count && i < items.Count; i++)
+            {
+                var (item, box, tick, text) = rows[i];
+                bool done = item.Done;
+
+                tick.Visibility = done ? Visibility.Visible : Visibility.Collapsed;
+                box.SetResourceReference(Border.BackgroundProperty, done ? "TintGreenBrush" : "ChipBrush");
+
+                if (editor is null)
+                {
+                    text.Text = item.Text;
+                }
+
+                text.TextDecorations = done ? TextDecorations.Strikethrough : null;
+                text.Opacity = done ? 0.55 : 1.0;
+            }
+
+            int doneCount = items.Count(i => i.Done);
+            count.Text = items.Count == 0 ? string.Empty : $"{doneCount}/{items.Count}";
+        }
+
+        void Rebuild()
+        {
+            if (editor is not null)
             {
                 return;
             }
 
-            list.Children.Clear();
+            built.Clear();
+            built.AddRange(TodoStore.Items);
+
+            rowsHost.Children.Clear();
             rows.Clear();
-            empty.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-            foreach (var item in items)
+            foreach (var item in built)
             {
-                var box = new Border
+                var parts = BuildRow(item);
+                rowsHost.Children.Add(parts.Row);
+                rows.Add((item, parts.Box, parts.Tick, parts.Text));
+            }
+
+            // 撤销行按当初删掉的位置插回去，别让用户跑到列表末尾去找
+            if (undoneItem is not null && undoTip is not null)
+            {
+                rowsHost.Children.Insert(Math.Clamp(undoAt, 0, rowsHost.Children.Count), undoTip);
+            }
+
+            empty.Visibility = built.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            Refresh();
+        }
+
+        bool StructureChanged()
+        {
+            var items = TodoStore.Items;
+
+            if (items.Count != built.Count)
+            {
+                return true;
+            }
+
+            for (int i = 0; i < items.Count; i++)
+            {
+                if (!ReferenceEquals(items[i], built[i]))
                 {
-                    Width = 15,
-                    Height = 15,
-                    CornerRadius = new CornerRadius(5),
-                    BorderThickness = new Thickness(1.5),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    Cursor = Cursors.Hand,
-                };
-                box.SetResourceReference(Border.BorderBrushProperty, "TrackBrush");
+                    return true;
+                }
+            }
 
-                var tick = new Icon(IconKind.Check, 9) { Visibility = Visibility.Collapsed };
-                tick.SetResourceReference(Icon.ForegroundProperty, "DataGreenBrush");
-                box.Child = tick;
+            return false;
+        }
 
-                var text = new TextBlock
+        // ── 零件 ──
+        (FrameworkElement Row, Border Box, Icon Tick, TextBlock Text) BuildRow(TodoItem item)
+        {
+            var box = new Border
+            {
+                Width = 15,
+                Height = 15,
+                CornerRadius = new CornerRadius(5),
+                BorderThickness = new Thickness(1.5),
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = Cursors.Hand,
+            };
+            box.SetResourceReference(Border.BorderBrushProperty, "TrackBrush");
+
+            var tick = new Icon(IconKind.Check, 9) { Visibility = Visibility.Collapsed };
+            tick.SetResourceReference(Icon.ForegroundProperty, "DataGreenBrush");
+            box.Child = tick;
+
+            var text = new TextBlock
+            {
+                Text = item.Text,
+                FontSize = 11,
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+
+            var del = DeleteButton(item);
+            del.Opacity = 0;
+
+            var row = new Grid
+            {
+                Height = 16,
+                Margin = new Thickness(0, 0, 0, 5),
+                Background = Brushes.Transparent,
+            };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(text, 1);
+            Grid.SetColumn(del, 2);
+            row.Children.Add(box);
+            row.Children.Add(text);
+            row.Children.Add(del);
+
+            // 悬停整行才露删除键：平时看着干净，鼠标一过就知道能删
+            row.MouseEnter += (_, _) => del.Opacity = 1;
+            row.MouseLeave += (_, _) => del.Opacity = 0;
+
+            row.MouseLeftButtonDown += (_, e) =>
+            {
+                e.Handled = true;
+
+                if (e.ClickCount < 2 || editor is not null)
                 {
-                    Text = item.Text,
-                    FontSize = 11,
-                    Margin = new Thickness(8, 0, 0, 0),
-                    VerticalAlignment = VerticalAlignment.Center,
-                    TextTrimming = TextTrimming.CharacterEllipsis,
-                };
-                text.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+                    return;
+                }
 
-                var row = new Grid { Margin = new Thickness(0, 0, 0, 5) };
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                Grid.SetColumn(text, 1);
-                row.Children.Add(box);
-                row.Children.Add(text);
+                // 双击的第一下已经把勾选翻过去了，先翻回来再进改名，不然改完发现被打了个勾
+                if (lastToggle.Item == item && (DateTime.Now - lastToggle.At).TotalMilliseconds < 700)
+                {
+                    TodoStore.Toggle(item);
+                    Refresh();
+                }
 
-                var captured = item;
-                row.MouseLeftButtonDown += (_, e) => e.Handled = true;
-                row.MouseLeftButtonUp += (_, e) =>
+                BeginEdit(item, row, text);
+            };
+
+            row.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+
+                // 双击的第二下不再重复切换
+                if (e.ClickCount > 1 || editor is not null)
+                {
+                    return;
+                }
+
+                lastToggle = (item, DateTime.Now);
+                TodoStore.Toggle(item);
+                Refresh();
+            };
+
+            return (row, box, tick, text);
+        }
+
+        FrameworkElement DeleteButton(TodoItem item)
+        {
+            var cross = CityPicker.Cross(8);
+            cross.Cursor = Cursors.Hand;
+
+            var host = new Border
+            {
+                Width = 18,
+                Height = 16,
+                CornerRadius = new CornerRadius(5),
+                VerticalAlignment = VerticalAlignment.Center,
+                Background = Brushes.Transparent,
+                Cursor = Cursors.Hand,
+                Child = cross,
+            };
+
+            host.MouseEnter += (_, _) => cross.SetResourceReference(Shape.StrokeProperty, "DangerBrush");
+            host.MouseLeave += (_, _) => cross.SetResourceReference(Shape.StrokeProperty, "DimBrush");
+            host.MouseLeftButtonDown += (_, e) => e.Handled = true;
+            host.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                DeleteItem(item);
+            };
+
+            return host;
+        }
+
+        void BeginEdit(TodoItem item, Grid row, TextBlock text)
+        {
+            if (editor is not null)
+            {
+                return;
+            }
+
+            var input = new TextBox
+            {
+                Text = item.Text,
+                FontSize = 11,
+                MaxLength = 60,
+                Padding = new Thickness(0),
+                BorderThickness = new Thickness(0, 0, 0, 1),
+                Background = Brushes.Transparent,
+                Margin = new Thickness(8, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            input.SetResourceReference(Control.ForegroundProperty, "TextBrush");
+            input.SetResourceReference(Control.BorderBrushProperty, "AccentBrush");
+
+            text.Visibility = Visibility.Collapsed;
+            Grid.SetColumn(input, Grid.GetColumn(text));
+            row.Children.Add(input);
+
+            editor = input;
+            input.Focus();
+            input.SelectAll();
+
+            void Commit(bool keep)
+            {
+                if (!ReferenceEquals(editor, input))
+                {
+                    return;
+                }
+
+                editor = null;
+                row.Children.Remove(input);
+                text.Visibility = Visibility.Visible;
+
+                if (keep)
+                {
+                    TodoStore.UpdateText(item, input.Text);
+                }
+
+                Refresh();
+            }
+
+            input.PreviewKeyDown += (_, e) =>
+            {
+                if (e.Key == Key.Enter)
                 {
                     e.Handled = true;
-                    TodoStore.Toggle(captured);
-                    Update();
-                };
+                    Commit(true);
+                }
+                else if (e.Key == Key.Escape)
+                {
+                    e.Handled = true;
+                    Commit(false);
+                }
+            };
 
-                list.Children.Add(row);
-                rows.Add((item, box, tick, text));
+            input.LostFocus += (_, _) => Commit(true);
+        }
+
+        void DeleteItem(TodoItem item)
+        {
+            if (editor is not null)
+            {
+                return;
             }
+
+            int index = TodoStore.IndexOf(item);
+            if (index < 0)
+            {
+                return;
+            }
+
+            ClearUndo();
+            undoneItem = item;
+            undoAt = index;
+            TodoStore.Remove(item);
+            Rebuild();
+            ShowUndo();
+        }
+
+        void ShowUndo()
+        {
+            if (undoneItem is null)
+            {
+                return;
+            }
+
+            var label = new TextBlock
+            {
+                FontSize = 10,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+            };
+            label.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+            label.Inlines.Add(new Run("已删除 "));
+            label.Inlines.Add(new Run($"「{undoneItem.Text}」"));
+
+            var undo = new TextBlock
+            {
+                Text = "撤销",
+                FontSize = 10,
+                Margin = new Thickness(4, 0, 0, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Cursor = Cursors.Hand,
+            };
+            undo.SetResourceReference(TextBlock.ForegroundProperty, "AccentBrush");
+
+            var line = new Grid();
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            Grid.SetColumn(undo, 1);
+            line.Children.Add(label);
+            line.Children.Add(undo);
+
+            undoTip = new Border
+            {
+                Height = 18,
+                CornerRadius = new CornerRadius(5),
+                Padding = new Thickness(6, 0, 6, 0),
+                Margin = new Thickness(0, 0, 0, 4),
+                Child = line,
+            };
+            undoTip.SetResourceReference(Border.BackgroundProperty, "ChipBrush");
+
+            undo.MouseLeftButtonDown += (_, e) => e.Handled = true;
+            undo.MouseLeftButtonUp += (_, e) =>
+            {
+                e.Handled = true;
+                RestoreUndo();
+            };
+
+            rowsHost.Children.Insert(Math.Clamp(undoAt, 0, rowsHost.Children.Count), undoTip);
+            undoTip.BringIntoView();
+
+            undoTimer.Stop();
+            undoTimer.Start();
+        }
+
+        void RestoreUndo()
+        {
+            if (undoneItem is null)
+            {
+                return;
+            }
+
+            var item = undoneItem;
+            int at = undoAt;
+
+            ClearUndo();
+            TodoStore.Insert(at, item);
+            Rebuild();
+        }
+
+        void OpenList()
+        {
+            // 标题、计数、+ 都开同一个清单；浮层"点同一处再点就收"靠这个锚点
+            Overlay.Current?.Toggle(card, () => TodoEditor.Build(Update), 312, OverlayMotion.Rise);
         }
 
         add.MouseLeftButtonDown += (_, e) => e.Handled = true;
         add.MouseLeftButtonUp += (_, e) =>
         {
             e.Handled = true;
-            // 待办编辑也是面板内浮层：外壳 312 = 内容 280 + 两侧内边距
-            Overlay.Current?.Toggle(add, () => TodoEditor.Build(() => { EnsureRows(); Update(); }), 312,
-                OverlayMotion.Rise);
+            OpenList();
+        };
+
+        headerContent.MouseLeftButtonDown += (_, e) => e.Handled = true;
+        headerContent.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            OpenList();
+        };
+
+        count.MouseLeftButtonDown += (_, e) => e.Handled = true;
+        count.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            OpenList();
         };
 
         void Update()
         {
-            var items = TodoStore.Items;
-            EnsureRows();
-
-            for (int i = 0; i < rows.Count && i < items.Count; i++)
+            if (StructureChanged())
             {
-                var (item, box, tick, text) = rows[i];
-                bool done = items[i].Done;
-
-                tick.Visibility = done ? Visibility.Visible : Visibility.Collapsed;
-                box.SetResourceReference(Border.BackgroundProperty, done ? "TintGreenBrush" : "ChipBrush");
-                text.Text = items[i].Text;
-                text.TextDecorations = done ? TextDecorations.Strikethrough : null;
-                text.Opacity = done ? 0.55 : 1.0;
-                _ = item;
+                Rebuild();
             }
-
-            int doneCount = items.Count(i => i.Done);
-            count.Text = items.Count == 0 ? string.Empty : $"{doneCount}/{items.Count}";
+            else
+            {
+                Refresh();
+            }
         }
 
         Update();

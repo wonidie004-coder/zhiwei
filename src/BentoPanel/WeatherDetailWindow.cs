@@ -2,9 +2,12 @@ using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Shapes;
+using BentoPanel.Cards;
+using BentoPanel.Controls;
 using BentoPanel.Services;
 
 namespace BentoPanel;
@@ -22,6 +25,8 @@ internal sealed class WeatherDetailWindow : Window
     private readonly MainWindow _owner;
     private readonly List<Particle> _drops = [];
     private Canvas? _fxLayer;
+    private Overlay? _overlay;
+    private Canvas? _overlayCanvas;
     private bool _fxRunning;
     private long _lastTick;
 
@@ -64,6 +69,12 @@ internal sealed class WeatherDetailWindow : Window
     /// <summary>主窗口关掉时跟着关，别留下孤儿窗口。</summary>
     internal void OnOwnerClosing() => Close();
 
+    /// <summary>
+    /// 在详情窗里选完城市：数据由 CityPicker 负责换，这里把自己关掉 ——
+    /// 窗口里显示的是旧城市的预报，留在屏幕上就是错的。
+    /// </summary>
+    private void OnCityPicked() => Close();
+
     /// <summary>离屏抓自己的内容（截图验证用）：RenderTargetBitmap 渲染 Content 到 PNG。</summary>
     internal void Capture(string path)
     {
@@ -103,6 +114,24 @@ internal sealed class WeatherDetailWindow : Window
         // 顶层：右上角关闭
         grid.Children.Add(CloseButton());
 
+        // 城市选择浮层（点顶部城市名弹出）。这里不开新窗口，直接画在本窗口的画布上，
+        // 跟主面板同一套 Overlay，动效和落位逻辑都不用再写一遍。
+        var scrim = new Border
+        {
+            CornerRadius = new CornerRadius(24),
+            Background = new SolidColorBrush(Color.FromArgb(0x7A, 0, 0, 0)),
+            Opacity = 0,
+        };
+
+        _overlayCanvas = new Canvas();
+
+        var layer = new Grid { IsHitTestVisible = false };
+        layer.Children.Add(scrim);
+        layer.Children.Add(_overlayCanvas);
+        grid.Children.Add(layer);
+
+        _overlay = new Overlay(layer, scrim, _overlayCanvas);
+
         var shell = new Border
         {
             CornerRadius = new CornerRadius(24),
@@ -122,13 +151,61 @@ internal sealed class WeatherDetailWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
         };
 
-        var city = new TextBlock
+        var cityName = new TextBlock
         {
-            Text = $"{now.City} · {DayLabel(day.Date)}",
+            Text = now.City,
             FontSize = 15,
             Foreground = White(),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+
+        var caret = CityPicker.Caret();
+        caret.Stroke = White(0.55);
+        caret.Margin = new Thickness(4, 2, 0, 0);
+
+        var cityRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        cityRow.Children.Add(cityName);
+        cityRow.Children.Add(caret);
+
+        // 顶部城市名同样可点：点开就在本窗口里换，换完这个详情窗直接关掉
+        // —— 里面显示的还是旧城市的预报，留着会自相矛盾
+        var cityPill = new Border
+        {
+            CornerRadius = new CornerRadius(7),
+            Padding = new Thickness(6, 2, 7, 2),
+            Background = Brushes.Transparent,
+            Cursor = Cursors.Hand,
+            Child = cityRow,
+        };
+        cityPill.MouseEnter += (_, _) => cityPill.Background = White(0.12);
+        cityPill.MouseLeave += (_, _) => cityPill.Background = Brushes.Transparent;
+        cityPill.MouseLeftButtonDown += (_, e) => e.Handled = true;
+        cityPill.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            _overlay?.Toggle(cityPill, () => CityPicker.Build(OnCityPicked, _overlay), CityPicker.Width, OverlayMotion.Rise);
+        };
+
+        var sep = new TextBlock
+        {
+            Text = $"· {DayLabel(day.Date)}",
+            FontSize = 15,
+            Foreground = White(0.55),
+            VerticalAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(2, 0, 0, 0),
+        };
+
+        var city = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
+        city.Children.Add(cityPill);
+        city.Children.Add(sep);
         panel.Children.Add(city);
 
         var date = new TextBlock

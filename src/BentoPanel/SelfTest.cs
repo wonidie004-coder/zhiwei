@@ -1,9 +1,11 @@
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using BentoPanel.Board;
 using BentoPanel.Cards;
+using BentoPanel.Services;
 using BentoPanel.State;
 
 namespace BentoPanel;
@@ -59,6 +61,7 @@ internal static class SelfTest
         TestEditMode(window);
         TestReorder(window);
         TestCompact(window);
+        TestTodoAndCity(window);
 
         var text = Report();
         File.WriteAllText(Path.Combine(_outDir, "selftest.txt"), text, Encoding.UTF8);
@@ -523,6 +526,133 @@ internal static class SelfTest
             if (string.Equals(args[i], name, StringComparison.OrdinalIgnoreCase))
             {
                 return args[i + 1];
+            }
+        }
+
+        return null;
+    }
+
+    // ── 8. 待办能删能改 + 天气能换城市 ────────────────────────────
+    private static void TestTodoAndCity(MainWindow window)
+    {
+        // ══ 城市：先测，免得中途改城市影响后面的截图 ══
+        var common = WeatherCityStore.Common;
+        Add("城市·常用 8 个", common.Count == 8, string.Join("/", common.Select(c => c.Name)));
+
+        WeatherCityStore.ResetForTest();
+        Add("城市·默认深圳", WeatherCityStore.Current.Name == "深圳" && Math.Abs(WeatherCityStore.Current.Lat - 22.541) < 0.001,
+            $"{WeatherCityStore.Current.Name} {WeatherCityStore.Current.Lat}");
+
+        var hangzhou = new WeatherCity { Name = "杭州", Admin1 = "浙江", Lat = 30.29365, Lon = 120.16142 };
+        WeatherCityStore.Apply(hangzhou, persist: false);
+        Add("城市·换完立刻生效", WeatherCityStore.Current.Name == "杭州",
+            $"{WeatherCityStore.Current.Name} · {WeatherCityStore.Current.Sub}");
+
+        Add("城市·样例天气跟着换", WeatherNow.Sample().City == "杭州", WeatherNow.Sample().City);
+
+        // geocoding 的字段映射：喂固定 JSON，不依赖网络
+        using (var doc = JsonDocument.Parse("""
+            {"results":[
+              {"name":"杭州","latitude":30.29365,"longitude":120.16142,"admin1":"浙江","country":"中国"},
+              {"name":"杭州","latitude":30.06517,"longitude":102.19527,"admin1":"四川","country":"中国"}
+            ]}
+            """))
+        {
+            var parsed = WeatherService.ParseCities(doc.RootElement);
+            Add("城市·geocoding 解析", parsed.Count == 2 && parsed[0].Name == "杭州"
+                && Math.Abs(parsed[0].Lat - 30.29365) < 0.001 && parsed[1].Admin1 == "四川",
+                parsed.Count == 0 ? "没解析出来" : $"{parsed.Count} 条：{parsed[0].Sub} / {parsed[1].Sub}");
+        }
+
+        using (var doc = JsonDocument.Parse("""{"generationtime_ms":0.28}"""))
+        {
+            Add("城市·无结果不崩", WeatherService.ParseCities(doc.RootElement).Count == 0, "空表");
+        }
+
+        using (var doc = JsonDocument.Parse("""{"results":[{"name":"怪数据","longitude":120.1}]}"""))
+        {
+            Add("城市·脏数据跳过", WeatherService.ParseCities(doc.RootElement).Count == 0, "缺 latitude 的那条被丢了");
+        }
+
+        // ══ 待办存储 ══
+        var demo = new (string Text, bool Done)[]
+        {
+            ("接 DDC 亮度实测", true),
+            ("整理图标库到 21 个", false),
+            ("把每核占用接进采样器", false),
+        };
+
+        TodoStore.SetDemoForTest(demo);
+        var target = TodoStore.Items[1];
+
+        Add("待办·改名落库", TodoStore.UpdateText(target, "  整理图标库到 21 个（改）  ") && target.Text == "整理图标库到 21 个（改）",
+            target.Text);
+
+        Add("待办·空名不落库", !TodoStore.UpdateText(target, "   ") && target.Text == "整理图标库到 21 个（改）", "被拒");
+        Add("待办·超长不落库", !TodoStore.UpdateText(target, new string('长', 61)), "61 字被拒");
+
+        int versionBefore = TodoStore.Version;
+        TodoStore.Remove(target);
+        Add("待办·删得掉", TodoStore.IndexOf(target) < 0 && TodoStore.Items.Count == 2, $"剩 {TodoStore.Items.Count} 条");
+        Add("待办·版本号变了", TodoStore.Version > versionBefore, $"{versionBefore} → {TodoStore.Version}");
+
+        // 撤销 = 插回原位（不是追加到末尾）
+        TodoStore.Insert(1, target);
+        Add("待办·撤销回原位", TodoStore.IndexOf(target) == 1 && TodoStore.Items.Count == 3,
+            $"回到第 {TodoStore.IndexOf(target)} 位");
+
+        // ══ 待办卡：3 行够放，超了才滚 ══
+        var three = MeasureTodoCard();
+        Add("待办卡·3 条不滚", three.Scroll is not null && three.Scroll.ScrollableHeight < 0.5,
+            three.Scroll is null ? "没找到 ScrollViewer" : $"可视 {three.Scroll.ViewportHeight:F0} / 内容 {three.Scroll.ExtentHeight:F0}");
+
+        TodoStore.SetDemoForTest(
+            ("一", false), ("二", false), ("三", false), ("四", false), ("五", false), ("六", true));
+
+        var six = MeasureTodoCard();
+        Add("待办卡·超过 3 条可滚", six.Scroll is not null && six.Scroll.ScrollableHeight > 30,
+            six.Scroll is null ? "没找到 ScrollViewer" : $"可视 {six.Scroll.ViewportHeight:F0} / 内容 {six.Scroll.ExtentHeight:F0}");
+        Add("待办卡·滚动条不可见", six.Scroll is not null && six.Scroll.ComputedVerticalScrollBarVisibility != Visibility.Visible,
+            six.Scroll?.ComputedVerticalScrollBarVisibility.ToString() ?? "null");
+
+        // 还原成截图用的那三条，别让后面的图变成 6 条测试数据
+        TodoStore.SetDemoForTest(demo);
+        WeatherCityStore.ResetForTest();
+
+        // 两张 2× 图：清单浮层、换城市浮层
+        CaptureOne(Path.Combine(_outDir, "todo-list.png"), TodoEditor.Build(() => { }), 312, 2);
+        CaptureOne(Path.Combine(_outDir, "city-picker.png"), CityPicker.Build(() => { }), CityPicker.Width, 2);
+
+        _ = window;
+    }
+
+    /// <summary>按真机尺寸（356×124）量一张待办卡，返回里面的滚动区。</summary>
+    private static (FrameworkElement View, ScrollViewer? Scroll) MeasureTodoCard()
+    {
+        var card = Views.Todo();
+        card.View.Width = 356;
+        card.View.Height = 124;
+        card.View.Measure(new Size(356, 124));
+        card.View.Arrange(new Rect(0, 0, 356, 124));
+        card.View.UpdateLayout();
+        App.Pump();
+
+        return (card.View, Child<ScrollViewer>(card.View));
+    }
+
+    private static T? Child<T>(DependencyObject root) where T : DependencyObject
+    {
+        if (root is T hit)
+        {
+            return hit;
+        }
+
+        int n = System.Windows.Media.VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < n; i++)
+        {
+            if (Child<T>(System.Windows.Media.VisualTreeHelper.GetChild(root, i)) is { } found)
+            {
+                return found;
             }
         }
 

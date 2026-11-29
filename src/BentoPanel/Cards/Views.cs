@@ -716,7 +716,84 @@ public static partial class Views
         grid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         Grid.SetRow(row, 1);
 
-        grid.Children.Add(Kit.Header(IconKind.Cloud, "天气 · " + Services.WeatherService.City, "DataBlueBrush", "TintBlueBrush"));
+        // 标题行：「天气 ·」后面的城市名是个可点胶囊，箭头常驻 —— 悬停才浮出来的话没人找得到
+        var cityName = new TextBlock
+        {
+            Text = Services.WeatherCityStore.Current.Name,
+            FontSize = 11.5,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        cityName.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
+
+        var cityRow = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        cityRow.Children.Add(cityName);
+
+        var caret = CityPicker.Caret();
+        caret.Margin = new Thickness(4, 2, 0, 0);
+        cityRow.Children.Add(caret);
+
+        var cityPill = new Border
+        {
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(4, 1, 4, 1),
+            Margin = new Thickness(4, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            Cursor = System.Windows.Input.Cursors.Hand,
+            Background = System.Windows.Media.Brushes.Transparent,
+            Child = cityRow,
+        };
+
+        cityPill.MouseEnter += (_, _) => cityPill.SetResourceReference(Border.BackgroundProperty, "ChipBrush");
+        cityPill.MouseLeave += (_, _) => cityPill.Background = System.Windows.Media.Brushes.Transparent;
+        cityPill.MouseLeftButtonDown += (_, e) => e.Handled = true;
+        cityPill.MouseLeftButtonUp += (_, e) =>
+        {
+            e.Handled = true;
+            Overlay.Current?.Toggle(cityPill, () => CityPicker.Build(Update), CityPicker.Width);
+        };
+
+        var lead = new TextBlock
+        {
+            Text = "天气 ·",
+            FontSize = 11.5,
+            Margin = new Thickness(6, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        lead.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+
+        var title = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        title.Children.Add(lead);
+        title.Children.Add(cityPill);
+
+        var chip = new Border
+        {
+            Width = 22,
+            Height = 22,
+            CornerRadius = new CornerRadius(7),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        chip.SetResourceReference(Border.BackgroundProperty, "TintBlueBrush");
+
+        var cloud = new Icon(IconKind.Cloud, 13.2);
+        cloud.SetResourceReference(Icon.ForegroundProperty, "DataBlueBrush");
+        chip.Child = cloud;
+
+        var header = new Grid { VerticalAlignment = VerticalAlignment.Top };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        Grid.SetColumn(title, 1);
+        header.Children.Add(chip);
+        header.Children.Add(title);
+
+        grid.Children.Add(header);
         grid.Children.Add(row);
 
         var card = Kit.Card();
@@ -725,11 +802,36 @@ public static partial class Views
 
         void Update()
         {
+            cityName.Text = Services.WeatherCityStore.Current.Name;
+
+            // 换城市的过程中：旧温度压暗、写"正在获取"，比清空成"—"少闪一下
+            if (Feeds.WeatherSwitching)
+            {
+                temp.Opacity = 0.28;
+                range.Opacity = 0.28;
+                text.Text = "正在获取…";
+                text.SetResourceReference(TextBlock.ForegroundProperty, "DimBrush");
+                return;
+            }
+
+            temp.Opacity = 1;
+            range.Opacity = 1;
+            text.SetResourceReference(TextBlock.ForegroundProperty, "MutedBrush");
+
             var weather = Feeds.Weather;
             if (weather is null)
             {
                 temp.Text = "—";
                 text.Text = "等待数据";
+                range.Text = string.Empty;
+                return;
+            }
+
+            // 换城失败时 Feeds 里还是上一个城市的数据，宁可留白也不挂在错的城名下
+            if (weather.City != Services.WeatherCityStore.Current.Name)
+            {
+                temp.Text = "—";
+                text.Text = "没拉到数据";
                 range.Text = string.Empty;
                 return;
             }

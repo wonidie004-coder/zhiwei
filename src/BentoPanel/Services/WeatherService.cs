@@ -33,17 +33,12 @@ public sealed record WeatherNow(
         }
 
         return new WeatherNow(22, days[0].Max, days[0].Min, WeatherService.Describe(days[0].Code),
-            WeatherService.City, DateTime.Now, days, [40, 65, 80, 55, 30, 20]);
+            WeatherCityStore.Current.Name, DateTime.Now, days, [40, 65, 80, 55, 30, 20]);
     }
 }
 
 public static class WeatherService
 {
-    // 深圳福田；换城市只改这几个数（后面接进设置里）
-    public const double Latitude = 22.541;
-    public const double Longitude = 114.055;
-    public const string City = "深圳";
-
     /// <summary>详情页降水柱状图取多少个小时（现在起往后的逐小时降水概率）。</summary>
     public const int PrecipHours = 6;
 
@@ -51,10 +46,13 @@ public static class WeatherService
 
     public static async Task<WeatherNow?> FetchAsync(CancellationToken ct = default)
     {
+        var city = WeatherCityStore.Current;
+
         try
         {
             string url = "https://api.open-meteo.com/v1/forecast"
-                + $"?latitude={Latitude}&longitude={Longitude}"
+                + $"?latitude={city.Lat.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}"
+                + $"&longitude={city.Lon.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}"
                 + "&current=temperature_2m,weather_code"
                 + "&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max"
                 + "&hourly=precipitation_probability"
@@ -102,13 +100,90 @@ public static class WeatherService
 
             double max = days.Count > 0 ? days[0].Max : temp;
             double min = days.Count > 0 ? days[0].Min : temp;
-            return new WeatherNow(temp, max, min, Describe(code), City, DateTime.Now, days, hourly);
+            return new WeatherNow(temp, max, min, Describe(code), city.Name, DateTime.Now, days, hourly);
         }
         catch (Exception ex)
         {
             Log(ex);
             return null;
         }
+    }
+
+    /// <summary>
+    /// 城市名 → 经纬度。Open-Meteo 的 geocoding，中文、拼音、英文都认，
+    /// language=zh 让返回的 name 也是中文（"hangzhou" 也会回"杭州"）。
+    /// 断网/超时返回空表，界面自己显示"没找到"。
+    /// </summary>
+    public static async Task<IReadOnlyList<WeatherCity>> SearchCitiesAsync(string query, CancellationToken ct = default)
+    {
+        var q = query.Trim();
+        if (q.Length == 0)
+        {
+            return [];
+        }
+
+        try
+        {
+            string url = "https://geocoding-api.open-meteo.com/v1/search"
+                + $"?name={Uri.EscapeDataString(q)}&count=8&language=zh&format=json";
+
+            using var stream = await Http.GetStreamAsync(url, ct);
+            using var doc = await JsonDocument.ParseAsync(stream, cancellationToken: ct);
+            return ParseCities(doc.RootElement);
+        }
+        catch (OperationCanceledException)
+        {
+            return [];
+        }
+        catch (Exception ex)
+        {
+            Log(ex);
+            return [];
+        }
+    }
+
+    /// <summary>
+    /// 把 geocoding 的 JSON 翻成城市列表。单独拆出来是为了自检能喂固定 JSON，
+    /// 不依赖网络也能验证字段映射（name / admin1 / latitude / longitude）。
+    /// </summary>
+    internal static IReadOnlyList<WeatherCity> ParseCities(JsonElement root)
+    {
+        if (!root.TryGetProperty("results", out var results) || results.ValueKind != JsonValueKind.Array)
+        {
+            return [];
+        }
+
+        var list = new List<WeatherCity>();
+
+        foreach (var item in results.EnumerateArray())
+        {
+            if (!item.TryGetProperty("name", out var name) || name.GetString() is not { Length: > 0 } cityName)
+            {
+                continue;
+            }
+
+            if (!item.TryGetProperty("latitude", out var lat) || !item.TryGetProperty("longitude", out var lon))
+            {
+                continue;
+            }
+
+            if (lat.ValueKind != JsonValueKind.Number || lon.ValueKind != JsonValueKind.Number)
+            {
+                continue;
+            }
+
+            string admin1 = item.TryGetProperty("admin1", out var a) ? a.GetString() ?? string.Empty : string.Empty;
+
+            list.Add(new WeatherCity
+            {
+                Name = cityName,
+                Admin1 = admin1,
+                Lat = lat.GetDouble(),
+                Lon = lon.GetDouble(),
+            });
+        }
+
+        return list;
     }
 
     /// <summary>临时诊断日志：把被吞掉的异常写到 %TEMP%\bentopanel-weather.log。</summary>

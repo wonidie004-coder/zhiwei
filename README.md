@@ -38,7 +38,7 @@ dotnet publish src/BentoPanel/BentoPanel.csproj -c Release -r win-x64 \
 
 想换体积小一点的框架依赖版（目标机器需装 .NET 10 Desktop Runtime，约 25 MB），把 `--self-contained false` 传进去。
 
-跑自检（57 项，含离屏截图）：
+跑自检（73 项，含离屏截图）：
 
 ```bash
 dist/知微.exe --selftest

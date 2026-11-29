@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.Json;
 using BentoPanel.Board;
+using BentoPanel.Services;
 
 namespace BentoPanel.State;
 
@@ -31,6 +32,9 @@ public sealed class AppState
 
     /// <summary>紧凑模式：行高与间距收窄一档。</summary>
     public bool Compact { get; set; }
+
+    /// <summary>天气卡片看的城市。老存档里没有这一项就是 null，回落到深圳福田。</summary>
+    public WeatherCity? WeatherCity { get; set; }
 
     public bool IsVisible(string id) => !Hidden.Contains(id);
 
@@ -101,18 +105,23 @@ public static class Store
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
         "BentoPanel", "state.json");
 
+    /// <summary>
+    /// 进程里唯一那份 AppState。Load 时装上，换城市时要用它落盘 ——
+    /// 卡片视图是静态工厂，拿不到窗口实例，又必须把选择存下去，只能从这里拿。
+    /// 自检/离屏截图不调 Load，这里就是 null，换城市只改内存不写文件。
+    /// </summary>
+    public static AppState? Current { get; private set; }
+
     public static AppState Load()
     {
+        AppState? loaded = null;
+
         try
         {
             if (File.Exists(Path))
             {
                 var json = File.ReadAllText(Path);
-                var state = JsonSerializer.Deserialize<AppState>(json, Options);
-                if (state is not null)
-                {
-                    return state;
-                }
+                loaded = JsonSerializer.Deserialize<AppState>(json, Options);
             }
         }
         catch (Exception)
@@ -120,7 +129,17 @@ public static class Store
             // 存档坏了就当第一次运行，别让面板起不来
         }
 
-        return new AppState();
+        Current = loaded ?? new AppState();
+        return Current;
+    }
+
+    /// <summary>改完 Current 里的字段后调它落盘。没有 Current（自检）就什么也不做。</summary>
+    public static void SaveCurrent()
+    {
+        if (Current is not null)
+        {
+            Save(Current);
+        }
     }
 
     public static void Save(AppState state)

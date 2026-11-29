@@ -2,6 +2,7 @@ using System.IO;
 using System.Windows;
 using System.Windows.Threading;
 using BentoPanel.Controls;
+using BentoPanel.Services;
 using BentoPanel.State;
 
 namespace BentoPanel;
@@ -91,6 +92,9 @@ public partial class App : Application
         }
 
         var state = Store.Load();
+
+        // 先把存档里的城市装上，Feeds 第一次拉天气就按它来
+        WeatherCityStore.Initialize(state);
 
         // 毛玻璃透明度的存档值先灌进去，再套主题（glass 主题的板底 alpha 由它决定）
         Themes.SetGlassOpacity(state.Opacity);
