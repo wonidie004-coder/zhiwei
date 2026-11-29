@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>知微 · 待办 & 天气城市 设计稿</title>
+<style>
+  :root{
+    --board:#EAEDF3; --card:#FFFFFF; --card-hover:#FBFBFD;
+    --card-border:rgba(16,19,28,.043);
+    --text:#10131C; --muted:#4E5464; --dim:#7C8394;
+    --track:rgba(16,19,28,.11); --chip:rgba(120,120,128,.10);
+    --accent:#0A84FF;
+    --green:#34C759; --tint-green:rgba(52,199,89,.11);
+    --blue:#0A84FF;  --tint-blue:rgba(10,132,255,.11);
+    --page:#F5F6F9; --page-line:#E3E6EE;
+  }
+  .dark{
+    --board:#141416; --card:#1C1C1F; --card-hover:#232327;
+    --card-border:rgba(255,255,255,.10);
+    --text:#F0F0F2; --muted:#A6A6AE; --dim:#7C7C86;
+    --track:rgba(255,255,255,.14); --chip:rgba(255,255,255,.12);
+    --green:#3DD68C; --tint-green:rgba(52,199,89,.18);
+    --blue:#0A84FF; --tint-blue:rgba(10,132,255,.22);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--page); color:#151821;
+    font:14px/1.65 "Microsoft YaHei UI","Microsoft YaHei",-apple-system,"Segoe UI",sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:1180px;margin:0 auto;padding:44px 32px 96px}
+
+  /* ── 文档头 ── */
+  .head{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:1px solid var(--page-line);padding-bottom:16px}
+  .brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:600;letter-spacing:.2px}
+  .logo{width:26px;height:26px;border-radius:7px;background:#E8792B;display:grid;place-items:center;flex:none}
+  .logo i{display:block;width:12px;height:2px;background:#fff;border-radius:1px;box-shadow:0 -4px 0 #fff,0 4px 0 #fff}
+  .brand .slash{color:#C3C8D4;font-weight:400}
+  .brand .doc{font-weight:500;font-size:17px;color:#3A4050}
+  .meta{font-size:12.5px;color:#8A90A0;text-align:right}
+  .lede{margin:20px 0 8px;font-size:14.5px;color:#3E4557;max-width:900px}
+  .lede b{color:#151821}
+
+  /* ── 章节 ── */
+  section{margin-top:46px}
+  .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:6px}
+  .num{width:22px;height:22px;border-radius:7px;background:#151821;color:#fff;font-size:12px;font-weight:600;display:grid;place-items:center;transform:translateY(2px)}
+  h2{font-size:19px;font-weight:600;margin:0;letter-spacing:.2px}
+  .sec-sub{margin:2px 0 18px 32px;font-size:13px;color:#6B7280;max-width:860px}
+
+  .cols{display:flex;gap:34px;align-items:flex-start}
+  .canvas-wrap{position:relative;flex:none}
+  #c1{min-height:320px}
+  #c2{min-height:320px}
+  .cvcaption{font-size:11.5px;color:#8A90A0;margin-top:8px;max-width:392px}
+  .canvas{position:relative;background:var(--board);border-radius:24px;padding:18px}
+  .notes{flex:1;min-width:280px;font-size:13px;color:#4A5162}
+  .notes h3{font-size:13px;margin:0 0 6px;color:#151821;letter-spacing:.2px}
+  .notes ul{margin:0 0 16px;padding-left:18px}
+  .notes li{margin:4px 0}
+  .notes code{background:#ECEEF4;border-radius:4px;padding:1px 5px;font:12px/1.5 "Cascadia Mono",Consolas,monospace;color:#3B4252}
+  .tag{display:inline-block;font-size:11px;border-radius:5px;padding:1px 6px;background:#E7F6EC;color:#1B7F45;margin-right:6px}
+  .tag.warn{background:#FDECEA;color:#B3392A}
+  .tag.info{background:#E8F1FF;color:#1656A8}
+
+  /* ══ 卡片本体（真机尺寸，直接对应 WPF 布局） ══ */
+  .card{
+    width:356px;height:124px;background:var(--card);
+    border:1px solid var(--card-border);border-radius:17px;
+    padding:12px 14px;position:relative;flex:none;
+    color:var(--text);
+    transition:background .12s;
+  }
+  .card.weather{width:233px}
+  .card:hover{background:var(--card-hover)}
+
+  .hd{display:flex;align-items:center;height:22px}
+  .chip{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none}
+  .chip.g{background:var(--tint-green);color:var(--green)}
+  .chip.b{background:var(--tint-blue);color:var(--blue)}
+  .hd .t{font-size:11.5px;margin-left:6px;color:var(--muted);white-space:nowrap}
+  .hd .sp{flex:1}
+  .count{font-size:10.5px;color:var(--dim);padding:2px 5px;border-radius:6px;cursor:pointer;transition:background .12s}
+  .count:hover{background:var(--chip);color:var(--muted)}
+  .plus{width:22px;height:22px;border-radius:7px;background:var(--chip);color:var(--muted);display:grid;place-items:center;margin-left:4px;cursor:pointer;transition:background .12s,color .12s}
+  .plus:hover{background:var(--track);color:var(--text)}
+
+  .rows{margin-top:6px}
+  .row{display:flex;align-items:center;height:20px;margin-bottom:5px;border-radius:7px;cursor:pointer}
+  .row:last-child{margin-bottom:0}
+  .box{width:15px;height:15px;border-radius:5px;border:1.5px solid var(--track);flex:none;display:grid;place-items:center;background:transparent;transition:background .12s,border-color .12s}
+  .row.done .box{background:var(--tint-green);border-color:rgba(52,199,89,.35)}
+  .box svg{opacity:0}
+  .row.done .box svg{opacity:1}
+  .row .txt{font-size:11px;margin-left:8px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
+  .row.done .txt{text-decoration:line-through;opacity:.55}
+  .del{width:16px;height:16px;border-radius:5px;display:grid;place-items:center;color:var(--dim);opacity:0;transition:opacity .13s,background .12s,color .12s;flex:none}
+  .row:hover .del{opacity:1}
+  .del:hover{background:rgba(206,58,42,.10);color:#CE3A2A}
+  .empty{font-size:10.5px;color:var(--dim);margin-top:8px}
+  .undo{display:flex;align-items:center;height:20px;font-size:10.5px;color:var(--dim);gap:4px}
+  .undo b{font-weight:400;color:var(--muted);max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .undo a{color:var(--accent);cursor:pointer;text-decoration:none}
+  .undo a:hover{text-decoration:underline}
+  .row .edit{font-family:inherit;font-size:11px;line-height:1.2;color:var(--text);background:transparent;border:0;border-bottom:1px solid var(--accent);outline:none;flex:1;margin-left:8px;padding:0 0 2px}
+
+  /* 天气卡 */
+  .fxrow{display:flex;align-items:center;justify-content:space-between;height:20px;font-size:11px}
+  .fxrow .n{color:var(--muted)}
+  .fxrow .v{color:var(--text);font-variant-numeric:tabular-nums}
+
+  .card.loading .temp,.card.loading .range{opacity:.28}
+  .wrow{display:flex;align-items:flex-end;margin-top:8px;gap:0}
+  .temp{font-size:34px;line-height:1.1;font-weight:500;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+  .wmeta{margin:0 0 4px 11px;font-size:11px;color:var(--muted)}
+  .wmeta .range{display:block;margin-top:3px;font-size:10.5px;color:var(--dim)}
+  /* 城市入口：hover 才显出胶囊底和下拉箭头 */
+  .city{display:inline-flex;align-items:center;gap:2px;padding:1px 4px 1px 3px;margin-left:-3px;border-radius:6px;cursor:pointer;transition:background .12s,color .12s}
+  .city:hover{background:var(--chip);color:var(--text)}
+  .city .cv{display:inline-flex;align-items:center;margin-left:1px;opacity:.5;transition:opacity .12s}
+  .card:hover .city .cv,.city:hover .cv{opacity:.9}
+
+  /* 缩放展示 */
+  .scale14{width:498px;height:174px}
+  .scale14>.inner{transform:scale(1.4);transform-origin:top left}
+  .states{display:flex;gap:26px;flex-wrap:wrap;margin-top:26px}
+  .state{width:498px;margin:0}
+  .state figcaption{font-size:12.5px;color:#5A6173;margin-top:6px}
+  .state figcaption b{color:#151821;font-weight:600}
+
+  /* ── 浮层 ── */
+  .scrim{position:absolute;inset:0;background:rgba(16,19,28,.20);border-radius:24px;opacity:0;pointer-events:none;transition:opacity .16s}
+  .scrim.on{opacity:1;pointer-events:auto}
+  .drawer{
+    position:absolute;left:50%;top:18px;transform:translate(-50%,6px) scale(.985);
+    width:320px;background:var(--card);border:1px solid var(--card-border);border-radius:16px;
+    box-shadow:0 18px 44px rgba(16,19,28,.20);padding:14px 14px 12px;
+    opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:5;color:var(--text);
+  }
+  .drawer.on{opacity:1;pointer-events:auto;transform:translate(-50%,0) scale(1)}
+  .dh{display:flex;align-items:center;margin-bottom:10px}
+  .dh h4{margin:0;font-size:13px;font-weight:600;letter-spacing:.2px}
+  .dh .cnt{font-size:11px;color:var(--dim);margin-left:6px}
+  .dh .x{margin-left:auto;width:22px;height:22px;border-radius:6px;display:grid;place-items:center;color:var(--dim);cursor:pointer}
+  .dh .x:hover{background:var(--chip);color:var(--text)}
+  .dlist{max-height:232px;overflow:auto}
+  .drow{display:flex;align-items:center;height:30px;border-radius:7px;padding:0 2px;cursor:pointer}
+  .drow:hover{background:var(--chip)}
+  .drow .txt{font-size:12px;margin-left:9px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .drow.done .txt{text-decoration:line-through;opacity:.5}
+  .drow .box{width:16px;height:16px}
+  .drow .del{opacity:0}
+  .drow:hover .del{opacity:1}
+  .donegroup{display:flex;align-items:center;gap:6px;height:26px;margin:4px 0 2px;font-size:11px;color:var(--dim);cursor:pointer;border-top:1px dashed var(--page-line);padding-top:6px}
+  .donegroup span.arrow{transition:transform .15s;font-size:9px}
+  .donegroup.open span.arrow{transform:rotate(90deg)}
+  .dadd{display:flex;align-items:center;gap:8px;height:34px;margin-top:8px;border-top:1px solid var(--page-line);padding-top:9px;color:var(--dim);font-size:12px;cursor:text}
+  .dadd:hover{color:var(--muted)}
+  .dadd input{font-family:inherit;font-size:12px;line-height:1.4;border:0;outline:none;background:transparent;color:var(--text);flex:1}
+  .dadd input::placeholder{color:var(--dim)}
+  .foot-hint{font-size:10.5px;color:var(--dim);margin-top:8px;display:flex;align-items:center;gap:6px}
+  kbd{font:10px/1 "Cascadia Mono",Consolas,monospace;border:1px solid var(--page-line);border-bottom-width:2px;border-radius:4px;padding:2px 4px;color:#6B7280;background:#FBFCFE}
+
+  /* 城市选择 */
+  .search{display:flex;align-items:center;gap:8px;height:34px;border:1px solid var(--track);border-radius:9px;padding:0 10px;color:var(--dim)}
+  .search input{font-family:inherit;font-size:12.5px;line-height:1;border:0;outline:none;background:transparent;color:var(--text);flex:1}
+  .search input::placeholder{color:var(--dim)}
+  .grp{font-size:10.5px;color:var(--dim);margin:12px 0 6px}
+  .cities{display:flex;flex-wrap:wrap;gap:6px}
+  .pill{font-size:11.5px;padding:4px 9px;border-radius:7px;background:var(--chip);color:var(--muted);cursor:pointer;transition:background .12s,color .12s}
+  .pill:hover{background:var(--track);color:var(--text)}
+  .pill.on{background:var(--tint-blue);color:var(--blue)}
+  .results{margin-top:2px;max-height:190px;overflow:auto}
+  .res{display:flex;align-items:center;height:34px;border-radius:8px;padding:0 8px;cursor:pointer}
+  .res:hover{background:var(--chip)}
+  .res .nm{font-size:12.5px;color:var(--text)}
+  .res .sub{font-size:10.5px;color:var(--dim);margin-left:6px}
+  .res .ok{margin-left:auto;color:var(--green)}
+  .nores{font-size:11.5px;color:var(--dim);padding:14px 2px}
+  .cur{display:flex;align-items:center;height:34px;border-radius:8px;padding:0 8px;background:var(--tint-blue)}
+  .cur .nm{font-size:12.5px;color:var(--text)}
+  .cur .sub{font-size:10.5px;color:var(--dim);margin-left:6px}
+  .cur .ok{margin-left:auto;color:var(--blue)}
+
+  .toast{position:absolute;left:50%;bottom:12px;transform:translate(-50%,8px);background:rgba(20,24,34,.92);color:#fff;font-size:11.5px;padding:7px 12px;border-radius:9px;opacity:0;transition:opacity .2s,transform .2s;pointer-events:none;z-index:9;white-space:nowrap}
+  .dark kbd{background:transparent;color:var(--muted);border-color:var(--card-border)}
+
+  /* 说明表格 */
+  .spec{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:6px;background:#fff;border:1px solid var(--page-line);border-radius:12px;overflow:hidden}
+  .spec th,.spec td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--page-line);vertical-align:top}
+  .spec th{background:#FBFCFE;font-weight:600;color:#3E4557;font-size:12px}
+  .spec tr:last-child td{border-bottom:0}
+  .spec td:first-child{width:132px;color:#151821;font-weight:500}
+  .muted{color:#7A8194;font-size:12px}
+
+  .divider{height:1px;background:var(--page-line);margin:44px 0 0}
+  .darkwrap{background:#0E0F12;border-radius:24px;padding:18px;display:flex;gap:12px;align-items:center;justify-content:center;position:relative}
+  .note-dark{font-size:12px;color:#6B7280;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div class="brand">
+      <span class="logo"><i></i></span>知微
+      <span class="slash">/</span>
+      <span class="doc">待办 &amp; 天气城市 · 交互设计稿</span>
+    </div>
+    <div class="meta">v0.2 · 2026-11-29<br>真机尺寸 760 板 · 卡 356×124 / 233×124</div>
+  </div>
+
+  <p class="lede">两条用户反馈，对应两处改动：<b>待办能删能改、还有一个地方管全部</b>；<b>天气城市可以自己选，选完记住</b>。下面全部按真机尺寸画（圆角 17、内边距 14×12、11px 正文），鼠标可以直接点着试。</p>
+
+  <!-- ══════════ 1 待办 ══════════ -->
+  <section>
+    <div class="sec-head"><span class="num">1</span><h2>待办：3 行摘要，点开是一块能管全部的地方</h2></div>
+    <p class="sec-sub">现在的 3×1 卡只够放 3 条，可是加、删、改、排序全塞不进去。所以分工：<b>卡片负责"扫一眼 + 顺手勾掉 + 悬停删除"</b>，<b>点标题或计数打开清单浮层</b>，在那一块里完成所有管理。</p>
+
+    <div class="cols">
+      <div class="canvas-wrap">
+      <div class="canvas" id="c1">
+        <div class="card" id="todoCard">
+          <div class="hd">
+            <span class="chip g">
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="t" id="todoTitle" style="cursor:pointer">待办</span>
+            <span class="sp"></span>
+            <span class="count" id="todoCount">1/4</span>
+            <span class="plus" id="todoPlus" title="打开清单">
+              <svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            </span>
+          </div>
+          <div class="rows" id="todoRows"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <div class="hd">
+            <span class="chip g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4h6.5L7 2.4M10 8H3.5L5 9.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="t">汇率 · 兑人民币</span>
+          </div>
+          <div style="margin-top:6px">
+            <div class="fxrow"><span class="n">美元 USD</span><span class="v">7.1234</span></div>
+            <div class="fxrow"><span class="n">欧元 EUR</span><span class="v">7.7482</span></div>
+            <div class="fxrow"><span class="n">日元 JPY</span><span class="v">0.0461</span></div>
+          </div>
+        </div>
+
+        <div class="scrim" id="scrim"></div>
+
+        <!-- 完整清单浮层 -->
+        <div class="drawer" id="drawer">
+          <div class="dh">
+            <h4>待办清单</h4><span class="cnt" id="dcount">1/4</span>
+            <span class="x" data-close>
+              <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            </span>
+          </div>
+          <div class="dlist" id="dlist"></div>
+          <div class="dadd" id="dadd">
+            <svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+            <input id="dinput" placeholder="添加一条，回车确认" maxlength="60">
+          </div>
+          <div class="foot-hint"><kbd>Enter</kbd> 连续添加 · <kbd>Esc</kbd> 收起浮层</div>
+        </div>
+
+        <div class="toast" id="toast"></div>
+      </div>
+      <div class="cvcaption">画布 1:1 真机尺寸；下面是相邻的汇率卡，用于核对 12px 卡间距。</div>
+      </div>
+
+      <div class="notes">
+        <h3><span class="tag warn">现状</span>条目删不掉</h3>
+        <ul>
+          <li><code>TodoStore.Remove()</code> 早就写好了，但界面从来没有调用过 —— 只差一个入口，不是缺能力。</li>
+        </ul>
+
+        <h3><span class="tag info">改法</span>悬停在条目上</h3>
+        <ul>
+          <li>行尾淡入一个 <b>✕</b>，点掉即删，<b>4 秒内可撤销</b>（原地换成一行「已删除 · 撤销」，不弹窗、不挪动别的条目）。</li>
+          <li><b>双击文字</b>就地改，回车保存，Esc 放弃。名字打错不用删了重加。</li>
+          <li>勾选仍在行上点一下，行为不变。</li>
+        </ul>
+
+        <h3><span class="tag info">改法</span>加号改成"打开清单"</h3>
+        <ul>
+          <li>今天点 <b>＋</b> 只弹一个「添加待办」小框，加完就关，想加第二条要再点一次。</li>
+          <li>改成：<b>＋ / 标题 / 计数</b> 都打开清单浮层，输入框已聚焦，回车一直加。</li>
+          <li>删除、改名、勾选、看已完成的，全在同一块里。</li>
+        </ul>
+
+        <h3><span class="tag info">改法</span>超过 3 条怎么办</h3>
+        <ul>
+          <li>卡里只放 3 行，<b>滚轮可以在卡内翻</b>（外套一层滚动区、滚动条隐藏）。</li>
+          <li>计数永远是总条数：显示 <b>1/6</b> 就知道下面还有，不用另加「还有 3 条」这种占地方的字。</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- 四个状态 -->
+    <div class="states">
+      <figure class="state">
+        <div class="scale14"><div class="inner">
+          <div class="card">
+            <div class="hd"><span class="chip g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t">待办</span><span class="sp"></span><span class="count" style="background:var(--chip);color:var(--muted)">1/4</span><span class="plus"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+            <div class="rows">
+              <div class="row done"><span class="box"><svg width="8" height="8" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="#34C759" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="txt">接 DDC 亮度实测</span></div>
+              <div class="row"><span class="box"></span><span class="txt">整理图标库到 21 个</span><span class="del" style="opacity:1;background:rgba(206,58,42,.10);color:#CE3A2A"><svg width="8" height="8" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+              <div class="row"><span class="box"></span><span class="txt">把每核占用接进采样器</span></div>
+            </div>
+          </div>
+        </div></div>
+        <figcaption><b>悬停</b>：行尾出现 ✕，红色只在这一格，不打扰其它条目</figcaption>
+      </figure>
+
+      <figure class="state">
+        <div class="scale14"><div class="inner">
+          <div class="card">
+            <div class="hd"><span class="chip g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t">待办</span><span class="sp"></span><span class="count">1/3</span><span class="plus"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+            <div class="rows">
+              <div class="row done"><span class="box"><svg width="8" height="8" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="#34C759" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="txt">接 DDC 亮度实测</span></div>
+              <div class="undo">已删除 <b>「整理图标库到 21 个」</b><a>撤销</a></div>
+              <div class="row"><span class="box"></span><span class="txt">把每核占用接进采样器</span></div>
+            </div>
+          </div>
+        </div></div>
+        <figcaption><b>删完</b>：原位置变成一行可撤销提示，4 秒后自动落定</figcaption>
+      </figure>
+
+      <figure class="state">
+        <div class="scale14"><div class="inner">
+          <div class="card">
+            <div class="hd"><span class="chip g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t">待办</span><span class="sp"></span><span class="count">1/4</span><span class="plus"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+            <div class="rows">
+              <div class="row done"><span class="box"><svg width="8" height="8" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="#34C759" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="txt">接 DDC 亮度实测</span></div>
+              <div class="row"><span class="box"></span><input class="edit" value="整理图标库到 21 个"></div>
+              <div class="row"><span class="box"></span><span class="txt">把每核占用接进采样器</span></div>
+            </div>
+          </div>
+        </div></div>
+        <figcaption><b>双击改名</b>：就地变输入框，回车保存，Esc 还原</figcaption>
+      </figure>
+
+      <figure class="state">
+        <div class="scale14"><div class="inner">
+          <div class="card">
+            <div class="hd"><span class="chip g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t">待办</span><span class="sp"></span><span class="count">0/0</span><span class="plus"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+            <div class="rows"><div class="empty">还没有待办，点右上角 ＋ 加一条</div></div>
+          </div>
+        </div></div>
+        <figcaption><b>空态</b>：不摆假的占位条目，一句话说清下一步</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- 完整清单 -->
+  <section>
+    <div class="sec-head"><span class="num">2</span><h2>完整清单浮层：加、删、改、看已完成，都在这一块</h2></div>
+    <p class="sec-sub">沿用面板现有的浮层外壳（320 宽、从卡片长出来），不新开窗口。默认打开时空的输入框已聚焦，敲完回车立刻能敲下一条。</p>
+
+    <div class="cols">
+      <div class="canvas" style="padding:18px">
+        <div class="drawer on" style="position:relative;left:auto;top:auto;transform:none;box-shadow:0 10px 30px rgba(16,19,28,.10)">
+          <div class="dh"><h4>待办清单</h4><span class="cnt">1/4</span><span class="x"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span></div>
+          <div class="dlist">
+            <div class="drow"><span class="box"></span><span class="txt">给天气接城市搜索</span><span class="del"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span></div>
+            <div class="drow"><span class="box"></span><span class="txt">整理图标库到 21 个</span><span class="del"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span></div>
+            <div class="drow"><span class="box"></span><span class="txt">把每核占用接进采样器</span><span class="del"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span></div>
+            <div class="donegroup"><span class="arrow">▶</span>已完成 1</div>
+          </div>
+          <div class="dadd"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><input placeholder="添加一条，回车确认"></div>
+          <div class="foot-hint"><kbd>Enter</kbd> 连续添加 · <kbd>Esc</kbd> 收起浮层</div>
+        </div>
+      </div>
+      <div class="notes">
+        <h3>几个刻意的取舍</h3>
+        <ul>
+          <li><b>不加截止日期、优先级、标签。</b>这是桌面看板不是待办软件，字段一多，3×1 卡就废了。真要日期，一句话记在文字里就够（「周三前 交样机」）。</li>
+          <li><b>已完成单独折叠</b>，默认收起只显示条数，未完成的永远在上半屏。</li>
+          <li><b>删除不弹确认框</b>，只给 4 秒撤销。桌面小工具天天弹「确定删除吗」比误删还烦。</li>
+          <li><b>文字上限 60 字</b>（沿用现有 <code>MaxLength</code>），超出用省略号，不折行 —— 折行会把 3 行的卡挤成 2 条。</li>
+        </ul>
+        <h3>改动范围</h3>
+        <ul>
+          <li><code>TodoStore</code>：加 <code>UpdateText(item, text)</code>；<code>Remove</code> 已有，接上界面即可。</li>
+          <li><code>ViewsContent.Todo()</code>：行内 ✕ / 双击编辑 / 撤销行；计数与标题可点。</li>
+          <li><code>TodoEditor</code>：从"只添加"扩成完整清单（列表 + 已完成折叠 + 常驻输入）。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ══════════ 2 天气 ══════════ -->
+  <section>
+    <div class="sec-head"><span class="num">3</span><h2>天气：城市可换，选完记住</h2></div>
+    <p class="sec-sub">卡片标题里的城市名做成入口：<b>常驻一个 ⌄ 箭头，悬停加深底色</b>，点它开城市选择；点卡片其它地方仍然进 16 天详情。选中的城市存进 <code>state.json</code>，下次开机还是它。</p>
+
+    <div class="cols">
+      <div class="canvas-wrap">
+      <div class="canvas" id="c2" style="width:392px">
+        <div class="card weather" id="weatherCard">
+          <div class="hd">
+            <span class="chip b">
+              <svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4.6 12.4h7.1a2.6 2.6 0 0 0 .3-5.2 4 4 0 0 0-7.7-.6 2.9 2.9 0 0 0 .3 5.8z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+            </span>
+            <span class="t">天气 · <span class="city" id="cityBtn"><span id="cityName">深圳</span><span class="cv"><svg width="7" height="7" viewBox="0 0 8 8" fill="none"><path d="M1.4 3.1L4 5.7 6.6 3.1" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span>
+          </div>
+          <div class="wrow">
+            <span class="temp" id="wTemp">22°</span>
+            <span class="wmeta"><span id="wText">晴</span><span class="range" id="wRange">最高 29° 最低 20°</span></span>
+          </div>
+        </div>
+
+        <div class="card" style="width:356px;margin-top:12px">
+          <div class="hd">
+            <span class="chip" style="background:rgba(123,97,255,.11);color:#7B61FF"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M4.6 8.8V2.6l4.2-1v6" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="3.2" cy="9" r="1.4" stroke="currentColor" stroke-width="1.3"/><circle cx="7.4" cy="8" r="1.4" stroke="currentColor" stroke-width="1.3"/></svg></span>
+            <span class="t">音乐</span>
+          </div>
+          <div style="margin-top:10px;font-size:11.5px;color:var(--muted)">没有正在播放的内容</div>
+          <div style="margin-top:4px;font-size:10.5px;color:var(--dim)">打开任意播放器试试</div>
+        </div>
+
+        <div class="scrim" id="scrim2"></div>
+
+        <div class="drawer" id="cityDrawer" style="top:14px">
+          <div class="dh">
+            <h4>选择城市</h4>
+            <span class="x" data-close2><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>
+          </div>
+          <div class="search">
+            <svg width="12" height="12" viewBox="0 0 14 14" fill="none"><circle cx="6.2" cy="6.2" r="4.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.4 9.4L12.5 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+            <input id="citySearch" placeholder="城市名、拼音或英文，如 杭州 / Hangzhou" autocomplete="off">
+          </div>
+
+          <div id="cityDefault">
+            <div class="grp">当前</div>
+            <div class="cur"><span class="nm" id="curCity">深圳</span><span class="sub">广东 · 中国</span><span class="ok">✓</span></div>
+            <div class="grp">常用</div>
+            <div class="cities" id="cityPills"></div>
+          </div>
+
+          <div id="cityResults" style="display:none">
+            <div class="grp" id="resTitle">搜索结果</div>
+            <div class="results" id="resList"></div>
+          </div>
+
+          <div class="foot-hint" style="margin-top:10px">城市数据来自 Open-Meteo · 选中立即刷新</div>
+        </div>
+
+        <div class="toast" id="toast2"></div>
+      </div>
+      <div class="cvcaption">天气卡 2 列（233 宽），下接一张 3 列音乐卡，和真机排版一致。</div>
+      </div>
+
+      <div class="notes">
+        <h3><span class="tag warn">现状</span>城市是三个常量</h3>
+        <ul>
+          <li><code>WeatherService</code> 里 <code>Latitude = 22.541 / Longitude = 114.055 / City = "深圳"</code>，注释写着「换城市只改这几个数（后面接进设置里）」。所以用户只能等我们改代码。</li>
+          <li>Open-Meteo 本来就按经纬度查，接口一行都不用改，只要把三个常量换成读配置。</li>
+        </ul>
+
+        <h3><span class="tag info">改法</span>搜索 + 常用，不做自动定位</h3>
+        <ul>
+          <li>搜索走 Open-Meteo 官方 geocoding：<code>geocoding-api.open-meteo.com/v1/search?name=杭州&amp;count=8&amp;language=zh</code>，返回带省份和经纬度，重名城市能区分（比如「朝阳」有区也有市）。</li>
+          <li>输入即搜，300ms 防抖；中文、拼音、英文都行。</li>
+          <li>常用城市固定 8 个（北京/上海/广州/深圳/杭州/成都/武汉/西安），一次点击就能换。</li>
+          <li><b>不做 IP 自动定位</b> —— 用户说的就是"自动获取不准"，再给一个不靠谱的自动项没意义。默认沿用上次选择，新装默认深圳。</li>
+        </ul>
+
+        <h3>改动范围</h3>
+        <ul>
+          <li><code>WeatherService</code>：常量换成 <code>WeatherCity</code> 记录（Name / Admin1 / Lat / Lon），<code>FetchAsync</code> 用它的经纬度。</li>
+          <li>新增 <code>WeatherCityStore</code>（仿 <code>TodoStore</code>）：存 <code>state.json</code>，缺失就回落到深圳。</li>
+          <li><code>Views.Weather()</code>：标题城市名包成可点胶囊；新增 <code>CityPicker</code> 浮层。</li>
+          <li><code>WeatherDetailWindow</code>：顶部城市名同样可点，换完详情页跟着刷新。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="states">
+      <figure class="state">
+        <div class="scale14"><div class="inner">
+          <div class="card weather">
+            <div class="hd"><span class="chip b"><svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4.6 12.4h7.1a2.6 2.6 0 0 0 .3-5.2 4 4 0 0 0-7.7-.6 2.9 2.9 0 0 0 .3 5.8z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="t">天气 · <span class="city"><span>深圳</span><span class="cv"><svg width="7" height="7" viewBox="0 0 8 8" fill="none"><path d="M1.4 3.1L4 5.7 6.6 3.1" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span></div>
+            <div class="wrow"><span class="temp">22°</span><span class="wmeta">晴<span class="range">最高 29° 最低 20°</span></span></div>
+          </div>
+        </div></div>
+        <figcaption><b>静止态</b>：城市名后常驻小 ⌄；鼠标移上去才浮出淡底</figcaption>
+      </figure>
+
+      <figure class="state">
+        <div class="scale14"><div class="inner">
+          <div class="card weather loading">
+            <div class="hd"><span class="chip b"><svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4.6 12.4h7.1a2.6 2.6 0 0 0 .3-5.2 4 4 0 0 0-7.7-.6 2.9 2.9 0 0 0 .3 5.8z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="t">天气 · <span class="city"><span>杭州</span><span class="cv"><svg width="7" height="7" viewBox="0 0 8 8" fill="none" style="opacity:.85"><path d="M1.4 3.1L4 5.7 6.6 3.1" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span></div>
+            <div class="wrow"><span class="temp">22°</span><span class="wmeta">正在获取…<span class="range">最高 29° 最低 20°</span></span></div>
+          </div>
+        </div></div>
+        <figcaption><b>换城瞬间</b>：旧温度压暗、标「正在获取」，不闪空白；回来直接换新数据</figcaption>
+      </figure>
+    </div>
+  </section>
+
+  <!-- ══════════ 深色 ══════════ -->
+  <section>
+    <div class="sec-head"><span class="num">4</span><h2>深色主题下同样成立</h2></div>
+    <p class="sec-sub">所有新元素都取现有画刷（<code>ChipBrush</code> / <code>TrackBrush</code> / <code>TintGreenBrush</code>），换主题不用改一行代码。</p>
+
+    <div class="darkwrap dark">
+      <div class="card" style="width:356px">
+        <div class="hd"><span class="chip g"><svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="t">待办</span><span class="sp"></span><span class="count">1/3</span><span class="plus"><svg width="11" height="11" viewBox="0 0 12 12"><path d="M6 1.6v8.8M1.6 6h8.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+        <div class="rows">
+          <div class="row done"><span class="box"><svg width="8" height="8" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="txt">接 DDC 亮度实测</span></div>
+          <div class="row"><span class="box"></span><span class="txt">给天气接城市搜索</span><span class="del" style="opacity:1;color:var(--muted)"><svg width="8" height="8" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span></div>
+          <div class="undo">已删除 <b>「整理图标库到 21 个」</b><a>撤销</a></div>
+        </div>
+      </div>
+
+      <div class="card weather" style="width:233px">
+        <div class="hd"><span class="chip b"><svg width="13" height="13" viewBox="0 0 16 16" fill="none"><path d="M4.6 12.4h7.1a2.6 2.6 0 0 0 .3-5.2 4 4 0 0 0-7.7-.6 2.9 2.9 0 0 0 .3 5.8z" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg></span><span class="t">天气 · <span class="city" style="background:var(--chip);color:var(--text)"><span>杭州</span><span class="cv"><svg width="7" height="7" viewBox="0 0 8 8" fill="none" style="opacity:.85"><path d="M1.4 3.1L4 5.7 6.6 3.1" stroke="currentColor" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span></span></div>
+        <div class="wrow"><span class="temp">18°</span><span class="wmeta">多云<span class="range">最高 21° 最低 12°</span></span></div>
+      </div>
+
+      <div class="drawer on" style="position:relative;left:auto;top:auto;transform:none;width:320px;box-shadow:none">
+        <div class="dh"><h4>选择城市</h4><span class="x"><svg width="10" height="10" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span></div>
+        <div class="search"><svg width="12" height="12" viewBox="0 0 14 14" fill="none"><circle cx="6.2" cy="6.2" r="4.2" stroke="currentColor" stroke-width="1.4"/><path d="M9.4 9.4L12.5 12.5" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><input placeholder="城市名、拼音或英文" style="color:var(--text)"></div>
+        <div class="grp">常用</div>
+        <div class="cities">
+          <span class="pill">北京</span><span class="pill">上海</span><span class="pill">广州</span><span class="pill on">深圳</span><span class="pill">杭州</span><span class="pill">成都</span><span class="pill">武汉</span><span class="pill">西安</span>
+        </div>
+        <div class="grp">搜索结果</div>
+        <div class="res"><span class="nm">杭州</span><span class="sub">浙江 · 中国</span><span class="ok">✓</span></div>
+        <div class="res"><span class="nm">杭州湾</span><span class="sub">浙江 · 中国</span></div>
+        <div class="foot-hint" style="margin-top:10px">城市数据来自 Open-Meteo · 选中立即刷新</div>
+      </div>
+    </div>
+    <p class="note-dark">深色下删除键不用红色硬碰，改用 <b>Muted → 红 10% 底</b>，避免整块发亮。</p>
+  </section>
+
+  <!-- ══════════ 落地 ══════════ -->
+  <section>
+    <div class="sec-head"><span class="num">5</span><h2>要动的东西</h2></div>
+    <p class="sec-sub">都在现有结构里改，不新增窗口、不加依赖。</p>
+    <table class="spec">
+      <tr><th>文件</th><th>改什么</th></tr>
+      <tr><td>Services/TodoStore.cs</td><td>加 <code>UpdateText(item, text)</code>；<code>Remove</code> 已存在。<code>todo.json</code> 结构不变，老数据直接读。</td></tr>
+      <tr><td>Cards/ViewsContent.cs</td><td><code>Todo()</code>：行内 ✕（悬停淡入）、撤销行（4 秒）、双击编辑；列表外套一层隐藏滚动条的 <code>ScrollViewer</code>，超过 3 条用滚轮翻；标题/计数可点开清单。</td></tr>
+      <tr><td>Cards/TodoEditor.cs</td><td>从「添加一条」扩成完整清单：列表 + 已完成折叠 + 底部常驻输入 + <kbd>Enter</kbd> 连续添加。</td></tr>
+      <tr><td>Services/WeatherService.cs</td><td>三个常量 → <code>WeatherCity</code>（Name / Admin1 / Lat / Lon）；<code>FetchAsync</code> 读当前城市。</td></tr>
+      <tr><td>Services/WeatherCityStore.cs<span class="muted">（新）</span></td><td>读写 <code>state.json</code> 的 <code>weatherCity</code>；文件缺失或坏掉回落到深圳。</td></tr>
+      <tr><td>Cards/CityPicker.cs<span class="muted">（新）</span></td><td>搜索浮层：300ms 防抖调 geocoding，常用城市 8 个，选中回调刷新天气。</td></tr>
+      <tr><td>Cards/Views.cs · WeatherDetailWindow.cs</td><td>标题城市名做成可点胶囊；详情窗顶部同款入口，换城后两处一起刷新。</td></tr>
+    </table>
+    <p class="muted" style="margin-top:12px">自检要跟着加：<code>--selftest</code> 里补「删除后能撤销」「双击改名落盘」「城市切换后 <code>WeatherNow.City</code> 跟着变」「geocoding 解析」几项，截图各一张。</p>
+  </section>
+
+</div>
+
+<script>
+/* ═════════ 待办演示 ═════════ */
+const state = {
+  items: [
+    { text:'接 DDC 亮度实测', done:true },
+    { text:'整理图标库到 21 个', done:false },
+    { text:'把每核占用接进采样器', done:false },
+    { text:'给天气接城市搜索', done:false },
+  ]
+};
+
+const ROW_H = 20, ROW_GAP = 5, MAX_ROWS = 3;
+
+function renderTodo(){
+  const rows = document.getElementById('todoRows');
+  const visible = state.items.slice(0, MAX_ROWS);
+  rows.innerHTML = '';
+  if(state.items.length === 0){
+    const d = document.createElement('div');
+    d.className = 'empty';
+    d.textContent = '还没有待办，点右上角 ＋ 加一条';
+    rows.appendChild(d);
+  }
+  visible.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'row' + (item.done ? ' done' : '');
+    row.innerHTML = `<span class="box"><svg width="8" height="8" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="#34C759" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="txt"></span>
+      <span class="del"><svg width="8" height="8" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></span>`;
+    row.querySelector('.txt').textContent = item.text;
+    row.onclick = e => {
+      if(e.target.closest('.del')) return;
+      item.done = !item.done; renderTodo();
+    };
+    row.ondblclick = e => {
+      if(e.target.closest('.del')) return;
+      startEdit(row, item);
+    };
+    row.querySelector('.del').onclick = e => { e.stopPropagation(); removeItem(item); };
+    rows.appendChild(row);
+  });
+  const done = state.items.filter(i=>i.done).length;
+  document.getElementById('todoCount').textContent = state.items.length ? `${done}/${state.items.length}` : '0/0';
+  document.getElementById('dcount').textContent = state.items.length ? `${done}/${state.items.length}` : '0/0';
+}
+
+let undoTimer = null;
+let doneOpen = false;
+function removeItem(item){
+  const idx = state.items.indexOf(item);
+  if(idx < 0) return;
+  state.items.splice(idx,1);
+  renderTodo();
+  // 原地插入撤销行
+  const rows = document.getElementById('todoRows');
+  const undo = document.createElement('div');
+  undo.className = 'undo';
+  undo.innerHTML = `已删除 <b></b><a>撤销</a>`;
+  undo.querySelector('b').textContent = `「${item.text}」`;
+  undo.querySelector('a').onclick = () => {
+    clearTimeout(undoTimer);
+    state.items.splice(Math.min(idx, state.items.length), 0, item);
+    renderTodo();
+  };
+  const target = rows.children[Math.min(idx, rows.children.length)];
+  if(target) rows.insertBefore(undo, target); else rows.appendChild(undo);
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => { if(undo.parentNode) undo.remove(); }, 4000);
+}
+
+function startEdit(row, item){
+  const txt = row.querySelector('.txt');
+  const input = document.createElement('input');
+  input.className = 'edit';
+  input.value = item.text;
+  txt.replaceWith(input);
+  input.focus(); input.select();
+  const commit = ok => {
+    if(ok && input.value.trim()) item.text = input.value.trim().slice(0,60);
+    renderTodo();
+  };
+  input.onkeydown = e => {
+    if(e.key === 'Enter'){ e.preventDefault(); commit(true); }
+    if(e.key === 'Escape'){ e.preventDefault(); commit(false); }
+  };
+  input.onblur = () => commit(true);
+}
+
+/* 浮层 */
+const scrim = document.getElementById('scrim');
+const drawer = document.getElementById('drawer');
+function openDrawer(){
+  drawer.classList.add('on'); scrim.classList.add('on');
+  setTimeout(()=>document.getElementById('dinput').focus(), 60);
+  renderDrawer();
+}
+function closeDrawer(){
+  drawer.classList.remove('on'); scrim.classList.remove('on');
+}
+document.getElementById('todoPlus').onclick = openDrawer;
+document.getElementById('todoTitle').onclick = openDrawer;
+document.getElementById('todoCount').onclick = openDrawer;
+scrim.onclick = closeDrawer;
+document.querySelector('[data-close]').onclick = closeDrawer;
+
+function renderDrawer(){
+  const list = document.getElementById('dlist');
+  list.innerHTML = '';
+  const active = state.items.filter(i=>!i.done);
+  const done = state.items.filter(i=>i.done);
+  const rowsToShow = doneOpen ? active.concat(done) : active;
+  rowsToShow.forEach(item => {
+    const row = document.createElement('div');
+    row.className = 'drow' + (item.done ? ' done' : '');
+    row.innerHTML = `<span class="box"><svg width="8" height="8" viewBox="0 0 12 12" fill="none"><path d="M2 6.4l2.6 2.4L10 3.4" stroke="#34C759" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <span class="txt"></span>
+      <span class="del"><svg width="9" height="9" viewBox="0 0 10 10"><path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg></span>`;
+    row.querySelector('.txt').textContent = item.text;
+    row.onclick = e => {
+      if(e.target.closest('.del')) return;
+      item.done = !item.done; renderTodo(); renderDrawer();
+    };
+    row.querySelector('.del').onclick = e => { e.stopPropagation(); removeItem(item); renderDrawer(); };
+    list.appendChild(row);
+  });
+  if(done.length){
+    const g = document.createElement('div');
+    g.className = 'donegroup' + (doneOpen ? ' open' : '');
+    g.innerHTML = `<span class="arrow">▶</span>已完成 ${done.length}`;
+    g.onclick = () => { doneOpen = !doneOpen; renderDrawer(); };
+    list.appendChild(g);
+  }
+}
+
+const dinput = document.getElementById('dinput');
+dinput.onkeydown = e => {
+  if(e.key === 'Enter'){
+    const v = dinput.value.trim();
+    if(!v) return;
+    state.items.push({ text:v.slice(0,60), done:false });
+    dinput.value = '';
+    renderTodo(); renderDrawer();
+  }
+  if(e.key === 'Escape') closeDrawer();
+};
+
+/* toast */
+let toastTimer = null;
+function toast(msg, target){
+  const t = target || document.getElementById('toast');
+  t.textContent = msg; t.style.opacity = 1; t.style.transform = 'translate(-50%,0)';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>hideToast(target), 2200);
+}
+function hideToast(target){
+  const t = target || document.getElementById('toast');
+  t.style.opacity = 0; t.style.transform = 'translate(-50%,8px)';
+}
+
+renderTodo();
+
+/* ═════════ 城市演示 ═════════ */
+const CITIES = [
+  { name:'深圳', sub:'广东 · 中国', temp:22, text:'晴', range:'最高 29° 最低 20°' },
+  { name:'北京', sub:'北京 · 中国', temp:6,  text:'晴', range:'最高 9° 最低 -3°' },
+  { name:'上海', sub:'上海 · 中国', temp:14, text:'多云', range:'最高 16° 最低 8°' },
+  { name:'广州', sub:'广东 · 中国', temp:24, text:'阴', range:'最高 26° 最低 19°' },
+  { name:'杭州', sub:'浙江 · 中国', temp:18, text:'多云', range:'最高 21° 最低 12°' },
+  { name:'成都', sub:'四川 · 中国', temp:13, text:'小雨', range:'最高 15° 最低 10°' },
+  { name:'武汉', sub:'湖北 · 中国', temp:15, text:'阴', range:'最高 17° 最低 9°' },
+  { name:'西安', sub:'陕西 · 中国', temp:8,  text:'晴', range:'最高 12° 最低 1°' },
+  { name:'朝阳', sub:'辽宁 · 中国', temp:3,  text:'晴', range:'最高 6° 最低 -6°' },
+  { name:'朝阳区', sub:'北京 · 中国', temp:6, text:'晴', range:'最高 9° 最低 -3°' },
+  { name:'厦门', sub:'福建 · 中国', temp:21, text:'多云', range:'最高 23° 最低 17°' },
+  { name:'三亚', sub:'海南 · 中国', temp:28, text:'晴', range:'最高 30° 最低 24°' },
+  { name:'杭州湾', sub:'浙江 · 中国', temp:19, text:'多云', range:'最高 22° 最低 13°' },
+];
+
+let current = CITIES[0];
+
+const cbtn = document.getElementById('cityBtn');
+const cdrawer = document.getElementById('cityDrawer');
+const cscrim = document.getElementById('scrim2');
+
+document.getElementById('cityPills').innerHTML = CITIES.slice(0,8)
+  .map(c=>`<span class="pill${c.name===current.name?' on':''}" data-name="${c.name}">${c.name}</span>`).join('');
+
+function openCity(){
+  cdrawer.classList.add('on'); cscrim.classList.add('on');
+  document.getElementById('citySearch').value = '';
+  showDefault();
+  setTimeout(()=>document.getElementById('citySearch').focus(), 60);
+}
+function closeCity(){ cdrawer.classList.remove('on'); cscrim.classList.remove('on'); }
+
+cbtn.onclick = e => { e.stopPropagation(); openCity(); };
+cscrim.onclick = closeCity;
+document.querySelector('[data-close2]').onclick = closeCity;
+
+function showDefault(){
+  document.getElementById('cityDefault').style.display = '';
+  document.getElementById('cityResults').style.display = 'none';
+  document.getElementById('curCity').textContent = current.name;
+  document.querySelectorAll('#cityPills .pill').forEach(p=>{
+    p.classList.toggle('on', p.dataset.name === current.name);
+  });
+}
+
+document.getElementById('cityPills').onclick = e => {
+  const pill = e.target.closest('.pill');
+  if(!pill) return;
+  const c = CITIES.find(x=>x.name===pill.dataset.name);
+  if(c) applyCity(c);
+};
+
+const search = document.getElementById('citySearch');
+search.oninput = () => {
+  const q = search.value.trim();
+  if(!q){ showDefault(); return; }
+  document.getElementById('cityDefault').style.display = 'none';
+  document.getElementById('cityResults').style.display = '';
+  const hits = CITIES.filter(c => c.name.includes(q) || c.sub.includes(q));
+  const box = document.getElementById('resList');
+  document.getElementById('resTitle').textContent = hits.length ? `搜索结果 ${hits.length}` : '搜索结果';
+  if(!hits.length){
+    box.innerHTML = `<div class="nores">没找到「${q}」<br>试试拼音或英文名，比如 Hangzhou</div>`;
+    return;
+  }
+  box.innerHTML = hits.map((c,i)=>`<div class="res" data-i="${CITIES.indexOf(c)}">
+      <span class="nm">${c.name}</span><span class="sub">${c.sub}</span>
+      ${c.name===current.name?'<span class="ok">✓</span>':''}
+    </div>`).join('');
+};
+document.getElementById('resList').onclick = e => {
+  const r = e.target.closest('.res');
+  if(!r) return;
+  applyCity(CITIES[+r.dataset.i]);
+};
+
+function applyCity(c){
+  closeCity();
+  // 先变灰"正在获取"
+  const temp = document.getElementById('wTemp');
+  const text = document.getElementById('wText');
+  const range = document.getElementById('wRange');
+  document.getElementById('weatherCard').classList.add('loading');
+  text.textContent = '正在获取…'; text.style.color = 'var(--dim)';
+
+  setTimeout(()=>{
+    current = c;
+    document.getElementById('cityName').textContent = c.name;
+    document.getElementById('weatherCard').classList.remove('loading');
+    temp.textContent = c.temp + '°';
+    text.style.color = ''; text.textContent = c.text;
+    range.textContent = c.range;
+    document.getElementById('cityPills').innerHTML = CITIES.slice(0,8)
+      .map(x=>`<span class="pill${x.name===current.name?' on':''}" data-name="${x.name}">${x.name}</span>`).join('');
+    toast('已切换到 ' + c.name, document.getElementById('toast2'));
+  }, 650);
+}
+</script>
+</body>
+</html>
