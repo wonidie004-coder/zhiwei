@@ -18,13 +18,28 @@ internal static class CityPicker
     public const double Width = 312;
 
     private const double ContentWidth = 280;
+
+    /// <summary>结果区一行的高度。</summary>
+    private const double ResultRowHeight = 26;
+
+    /// <summary>结果区露出几行。</summary>
+    private const int ResultRows = 4;
+
+    /// <summary>
+    /// 常用 / 结果区固定这么高：浮层落点是打开时按高度算的，中途长高会顶出面板。
+    /// 高度正好等于「标题 + 整 4 行」，滚的时候不会留半行被切一半。
+    /// </summary>
+    private const double BodyHeight = 14 + 6 + (ResultRowHeight * ResultRows);
+
     private const int DebounceMs = 300;
 
     /// <summary>
     /// 选中城市后的回调：让卡片立刻换成新城市名（天气数据随后到）。
     /// host 是承载它的浮层 —— 主面板不传，走 Overlay.Current；详情窗会传自己那份。
+    /// presetResults 只给自检用：跳过网络，直接把"搜索结果"那一屏渲染出来。
     /// </summary>
-    public static FrameworkElement Build(Action onPicked, Overlay? host = null)
+    public static FrameworkElement Build(Action onPicked, Overlay? host = null,
+        IReadOnlyList<WeatherCity>? presetResults = null)
     {
         var overlay = host ?? Overlay.Current;
 
@@ -67,21 +82,44 @@ internal static class CityPicker
         box.Child = grid;
         root.Children.Add(box);
 
-        // ── 常用 ──
-        var commonTitle = GroupTitle("常用");
+        // ── 主体：常用 / 搜索结果 共用一个固定高度的框 ──
+        // 高度固定是有原因的：浮层的落点是在打开那一刻按当时高度算好的，
+        // 万一打字后结果把它撑高，就会从面板底下顶出去。两块内容轮流显示，高度不变。
         var pills = new WrapPanel { Margin = new Thickness(0, 7, 0, 0) };
-        root.Children.Add(commonTitle);
-        root.Children.Add(pills);
 
-        // ── 搜索结果 ──
+        var searchTip = Kit.Sub("中文、拼音、英文都认，比如 Hangzhou", 10);
+        searchTip.Margin = new Thickness(1, 8, 0, 0);
+
+        var commonBlock = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
+        commonBlock.Children.Add(GroupTitle("常用"));
+        commonBlock.Children.Add(pills);
+        commonBlock.Children.Add(searchTip);
+
+        var resultList = new StackPanel();
+
+        var resultScroller = new ScrollViewer
+        {
+            MaxHeight = ResultRowHeight * ResultRows,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            Focusable = false,
+            Margin = new Thickness(0, 6, 0, 0),
+            Content = resultList,
+        };
+
         var resultTitle = GroupTitle("搜索结果");
-        resultTitle.Margin = new Thickness(1, 14, 0, 0);
-        var resultList = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
-        root.Children.Add(resultTitle);
-        root.Children.Add(resultList);
+
+        var resultBlock = new StackPanel { VerticalAlignment = VerticalAlignment.Top };
+        resultBlock.Children.Add(resultTitle);
+        resultBlock.Children.Add(resultScroller);
+
+        var body = new Grid { Height = BodyHeight };
+        body.Children.Add(commonBlock);
+        body.Children.Add(resultBlock);
+        root.Children.Add(body);
 
         var hint = Kit.Sub("城市数据来自 Open-Meteo · 选中立即刷新", 10);
-        hint.Margin = new Thickness(1, 14, 0, 0);
+        hint.Margin = new Thickness(1, 12, 0, 0);
         hint.TextWrapping = TextWrapping.Wrap;
         root.Children.Add(hint);
 
@@ -96,10 +134,8 @@ internal static class CityPicker
                 pills.Children.Add(Pill(city, WeatherCityStore.Current.SameAs(city), Pick));
             }
 
-            commonTitle.Visibility = Visibility.Visible;
-            pills.Visibility = Visibility.Visible;
-            resultTitle.Visibility = Visibility.Collapsed;
-            resultList.Visibility = Visibility.Collapsed;
+            commonBlock.Visibility = Visibility.Visible;
+            resultBlock.Visibility = Visibility.Collapsed;
         }
 
         void RenderNotice(string text)
@@ -113,11 +149,9 @@ internal static class CityPicker
 
         void RenderResults(IReadOnlyList<WeatherCity> cities, string query)
         {
-            // 打字太快时，早先发出去的那次请求可能后到，用它自己的 token 判断要不要丢
-            if (query != input.Text.Trim())
-            {
-                return;
-            }
+            // 显隐放在这里，不放在调用方 —— 自检直接渲染结果屏时也不会跟常用区叠在一起
+            commonBlock.Visibility = Visibility.Collapsed;
+            resultBlock.Visibility = Visibility.Visible;
 
             resultList.Children.Clear();
             resultTitle.Text = cities.Count > 0 ? $"搜索结果 {cities.Count}" : "搜索结果";
@@ -157,15 +191,10 @@ internal static class CityPicker
                 return;
             }
 
-            commonTitle.Visibility = Visibility.Collapsed;
-            pills.Visibility = Visibility.Collapsed;
-            resultTitle.Visibility = Visibility.Visible;
-            resultList.Visibility = Visibility.Visible;
-
             var cities = await WeatherService.SearchCitiesAsync(query);
 
             // 这中间又改了字，或者浮层已经关了，就作废
-            if (token != queryToken)
+            if (token != queryToken || query != input.Text.Trim())
             {
                 return;
             }
@@ -204,6 +233,19 @@ internal static class CityPicker
         };
 
         input.Loaded += (_, _) => input.Focus();
+
+        if (presetResults is not null)
+        {
+            pills.Children.Clear();
+            foreach (var city in WeatherCityStore.Common)
+            {
+                pills.Children.Add(Pill(city, WeatherCityStore.Current.SameAs(city), Pick));
+            }
+
+            RenderResults(presetResults, input.Text);
+            return root;
+        }
+
         RenderCommon();
         return root;
     }
@@ -293,34 +335,47 @@ internal static class CityPicker
     /// <summary>一条搜索结果：城市名 + 省份，选中的打勾。整行可点。</summary>
     private static Border ResultRow(WeatherCity city, bool selected, Action<WeatherCity> pick)
     {
-        var name = new TextBlock { Text = city.Name, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis };
+        var name = new TextBlock
+        {
+            Text = city.Name,
+            FontSize = 12,
+            VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+        };
         name.SetResourceReference(TextBlock.ForegroundProperty, "TextBrush");
 
-        var sub = new TextBlock { Text = city.Sub, FontSize = 10 };
+        var sub = new TextBlock
+        {
+            Text = city.Sub,
+            FontSize = 10,
+            Margin = new Thickness(8, 1, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
         sub.SetResourceReference(TextBlock.ForegroundProperty, "DimBrush");
-
-        var texts = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        texts.Children.Add(name);
-        texts.Children.Add(sub);
 
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        grid.Children.Add(texts);
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+        grid.Children.Add(name);
+        Grid.SetColumn(sub, 1);
+        grid.Children.Add(sub);
 
         if (selected)
         {
             var tick = new Icon(IconKind.Check, 11, "DataBlueBrush");
             tick.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(tick, 1);
+            tick.Margin = new Thickness(6, 0, 0, 0);
+            Grid.SetColumn(tick, 2);
             grid.Children.Add(tick);
         }
 
         var row = new Border
         {
+            Height = ResultRowHeight,
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(7, 5, 7, 5),
-            Margin = new Thickness(0, 0, 0, 2),
+            Padding = new Thickness(7, 0, 7, 0),
             Cursor = Cursors.Hand,
             Background = Brushes.Transparent,
             Child = grid,

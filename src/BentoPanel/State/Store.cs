@@ -34,6 +34,8 @@ public sealed class AppState
     public bool Compact { get; set; }
 
     /// <summary>天气卡片看的城市。老存档里没有这一项就是 null，回落到深圳福田。</summary>
+    [System.Text.Json.Serialization.JsonIgnore(
+        Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
     public WeatherCity? WeatherCity { get; set; }
 
     public bool IsVisible(string id) => !Hidden.Contains(id);

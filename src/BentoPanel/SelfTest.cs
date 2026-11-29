@@ -623,6 +623,14 @@ internal static class SelfTest
         CaptureOne(Path.Combine(_outDir, "todo-list.png"), TodoEditor.Build(() => { }), 312, 2);
         CaptureOne(Path.Combine(_outDir, "city-picker.png"), CityPicker.Build(() => { }), CityPicker.Width, 2);
 
+        // 搜索结果是另一屏（常用区块换成结果列表），离线也要能拍
+        CaptureOne(Path.Combine(_outDir, "city-picker-search.png"), CityPicker.Build(() => { }, null,
+        [
+            new WeatherCity { Name = "杭州", Admin1 = "浙江", Lat = 30.29365, Lon = 120.16142 },
+            new WeatherCity { Name = "杭州", Admin1 = "四川", Lat = 30.06517, Lon = 102.19527 },
+            new WeatherCity { Name = "杭州萧山国际机场", Admin1 = "浙江", Lat = 30.2295, Lon = 120.43445 },
+        ]), CityPicker.Width, 2);
+
         _ = window;
     }
 
