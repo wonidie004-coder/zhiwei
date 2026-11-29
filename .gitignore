@@ -2,6 +2,7 @@
 [Bb]in/
 [Oo]bj/
 dist/
+_publish/
 .buildcheck/
 
 # 本地自检 / 抓屏产物
